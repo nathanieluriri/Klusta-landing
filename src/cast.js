@@ -1,7 +1,9 @@
+import { SHEET, WHO } from './people.js'
+
 /* The live screen over the picture. It wears the look of the platform the visitor picks. */
 const SKIN = { tiktok: ['12.4K likes', 'Follow'], instagram: ['praisenight', 'Follow'], youtube: ['8.2K subscribers', 'Subscribe'], facebook: ['Live now', 'Follow'] }
 const NAMES = Object.keys(SKIN)
-const SAY = [['Ada', 'Watching from Jos'], ['Tunde', 'The sound is so clear'], ['Mum', 'I can see you!'], ['Chidi', 'Sing it again'], ['Zainab', 'Hello from Kano'], ['Kemi', 'What a voice'], ['Uncle Femi', 'We are all watching at home'], ['Blessing', 'Best seat is my sofa'], ['Musa', 'Greetings from Kaduna']]
+const SAY = [['Ada', 'Watching from Jos'], ['Tunde', 'The sound is so clear'], ['Mum', 'I can see you!'], ['Chidi', 'Sing it again'], ['Zainab', 'Hello from Kano'], ['Kemi', 'What a voice'], ['Uncle Femi', 'We are all watching at home'], ['Blessing', 'Best seat is my sofa']]
 const LOST = [['Tunde', 'It froze'], ['Ada', 'Is it just me?'], ['Mum', 'Hello? I can\'t see you']]
 const HOME = [['Ada', 'We\'re back'], ['Mum', 'There you are!']]
 const $ = (s) => document.querySelector(s)
@@ -16,8 +18,7 @@ function wear(name) {
 }
 function say([who, text]) {
   const li = document.createElement('li'), i = document.createElement('i'), p = document.createElement('p'), b = document.createElement('b')
-  i.textContent = who[0]; b.textContent = who; p.append(b, ' ', text); li.append(i, p)
-  li.style.setProperty('--k', ['#64adff', '#82ebcd', '#f2f6fc'][who.length % 3])
+  i.style.background = `url(${SHEET}) ${(WHO.indexOf(who) / (WHO.length - 1)) * 100}% 0 / auto 100%`; b.textContent = who; p.append(b, ' ', text); li.append(i, p)
   list.append(li)
   while (list.children.length > 4) list.firstChild.remove()
 }

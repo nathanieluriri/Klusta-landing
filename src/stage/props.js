@@ -6,6 +6,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { SHOTS, footage, shot, sign } from './screens.js'
 import { CARDS, PIC } from './shapes.js'
 import { PLATFORMS } from '../platforms.js'
+import { SHEET, WHO } from '../people.js'
 import print from '../../brand/print.svg?raw'
 import mark from '../../brand/k-small.svg?raw'
 
@@ -299,7 +300,7 @@ void main(){ o = vec4(texture(map, vec2(0.66 + (vUv.x - 0.5) * 0.316, vUv.y)).rg
 
 const TINT = { tiktok: ['#fe2c55', '#0b0b0f'], instagram: ['#e1306c', '#d62976'], youtube: ['#ff0033', '#ff0033'], facebook: ['#f02849', '#0866ff'] }
 const FACES = [['Ada', 'Watching from Jos'], ['Tunde', 'So clear today'], ['Mum', 'I can see you!'], ['Chidi', 'Sing it again'], ['Zainab', 'Hello from Kano'], ['Kemi', 'What a voice']]
-function face(name, n) {
+function face(name, n, people) {
   const w = 472, h = 840, c = document.createElement('canvas'), x = c.getContext('2d'), [red, own] = TINT[name], p = PLATFORMS[name]
   c.width = w; c.height = h
   const text = (t, px, py, size, weight = 600) => { x.font = `${weight} ${size}px "Archivo Variable", sans-serif`; x.fillText(t, px, py) }
@@ -312,8 +313,6 @@ function face(name, n) {
   pill(150, 28, 116, 54, 14, '#060c1a99'); x.fillStyle = '#fff'; text(['3,102', '1,248', '864', '517'][n], 166, 57, 30)
   for (let i = 0; i < 2; i++) {
     const [who, says] = FACES[(n * 2 + i) % 6], y = 556 + i * 78
-    x.fillStyle = ['#64adff', '#82ebcd', '#f2f6fc'][(n + i) % 3]; x.beginPath(); x.arc(54, y, 25, 0, 7); x.fill()
-    x.fillStyle = '#101e37'; x.textAlign = 'center'; text(who[0], 54, y + 1, 28, 760); x.textAlign = 'left'
     x.fillStyle = '#c9d6ea'; text(who, 92, y - 16, 25); x.fillStyle = '#fff'; text(says, 92, y + 16, 29)
   }
   pill(24, 714, 98, 98, 28, own)
@@ -321,20 +320,29 @@ function face(name, n) {
   x.fillStyle = '#fff'; x.font = '720 46px "Anybody Variable", sans-serif'; x.fillText(p.name, 142, 765)
   const t = new CanvasTexture(c)
   t.colorSpace = SRGBColorSpace; t.anisotropy = 8
+  people.then((img) => {
+    for (let i = 0; i < 2; i++) {
+      const y = 556 + i * 78, k = WHO.indexOf(FACES[(n * 2 + i) % 6][0]), s = img.naturalHeight
+      x.save(); x.beginPath(); x.arc(54, y, 27, 0, 7); x.clip(); x.drawImage(img, k * s, 0, s, s, 27, y - 27, 54, 54); x.restore()
+    }
+    t.needsUpdate = true
+  }).catch(() => {})
   return t
 }
 export function cards(still, stage) {
   const g = new Group(), { w, h, y, at } = CARDS, map = stage.need('tv').userData.map
   const glass = new ShaderMaterial({ uniforms: { map }, vertexShader: flat, fragmentShader: SLICE, glslVersion: '300 es' })
+  const img = new Image(), people = new Promise((r, no) => { img.onload = () => r(img); img.onerror = no })
+  img.src = SHEET
   let t
   Object.keys(PLATFORMS).forEach((name, n) => {
     const d = new Group()
     const body = new Mesh(new RoundedBoxGeometry(w + 0.14, h + 0.14, 0.22, 5, 0.1), mat(0x1b3159, 0.3, 0.15))
-    const film = new Mesh(roundRect(w, h, 0.17), glass), over = new Mesh(roundRect(w, h, 0.17), new MeshBasicMaterial({ map: (t = face(name, n)), transparent: true, depthWrite: false, toneMapped: false }))
+    const film = new Mesh(roundRect(w, h, 0.17), glass), over = new Mesh(roundRect(w, h, 0.17), new MeshBasicMaterial({ map: (t = face(name, n, people)), transparent: true, depthWrite: false, toneMapped: false }))
     film.position.z = 0.113; over.position.z = 0.118; over.renderOrder = 3
     d.add(body, film, over); d.position.set(at[n], y, 0.05)
     g.add(d)
   })
-  g.userData.ui = { t, ready: stage.need('tv').userData.ui.ready }
+  g.userData.ui = { t, ready: Promise.all([stage.need('tv').userData.ui.ready, people.catch(() => {})]) }
   return g
 }

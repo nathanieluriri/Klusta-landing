@@ -11,13 +11,14 @@ import lost from './pages/lost.js'
 import { planner } from './planner.js'
 import fine from '../brand/k.svg?raw'
 import bold from '../brand/k-small.svg?raw'
+import { castFrame, castStart } from './cast.js'
 
 const scores = { home, how, setup: setups, plans, story, get, lost }
 const root = document.documentElement, $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)]
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 
-let main, beats = [], swaps = [], bars = [], switches = [], groups = [], loads = [], stage = null, compile = null, vw = 0, vh = 0, pointer = null, press = false, dirty = true
+let main, beats = [], swaps = [], switches = [], groups = [], loads = [], stage = null, compile = null, vw = 0, vh = 0, pointer = null, press = false, dirty = true
 
 function words(el) {
   let i = 0
@@ -46,12 +47,12 @@ function setup() {
   beats = $$('.beat, .sheet', main).map((el) => ({ el, name: el.dataset.beat, ink: el.dataset.ink, room: el.dataset.room || '', copy: el.classList.contains('beat'), late: +el.dataset.late || 0, e: -1, x: -1 }))
   beats[beats.length - 1].last = true
   swaps = $$('.swap', main).map((el) => ({ el, of: el.closest('.beat'), at: el.dataset.show.split(' ').map(Number), v: -1 }))
-  bars = $$('#tally i')
   loads = $$('.load', main)
   switches = $$('[data-net]', main)
   groups = $$('.plugs', main).map((el) => ({ el, of: el.closest('.beat'), plugs: $$('[data-net]', el) }))
   if (root.classList.contains('flat')) flatten()
   share()
+  castStart(calm.matches)
   if ($('#planner')) planner($('#planner'))
   measure()
 }
@@ -180,16 +181,16 @@ function paint(y) {
       s.el.style.transform = `scale(${(0.86 + 0.14 * v + (p > (a + z) / 2 ? (1 - v) * 0.5 : 0)).toFixed(4)})`
     }
   }
+  const here = castFrame(stage, vw, vh, performance.now())
   const tally = $('#tally'), now = stage && stage.now
   if (tally && now) {
     const up = stage.carry.map((c) => c > 0.5), sig = up.join()
     tally.classList.toggle('dark', mid === 'dark')
-    tally.classList.toggle('off', now.tags > 0.4 || foot.top < vh * 0.75 || y < vh * 0.35 || (stage.tall && !away))
+    tally.classList.toggle('off', here || now.cards.s > 0.3 || now.tags > 0.4 || foot.top < vh * 0.75 || y < vh * 0.35 || (stage.tall && !away))
     if (tally.sig !== sig) {
       tally.sig = sig
       tally.classList.toggle('down', !up.some(Boolean))
-      $('b', tally).textContent = up.some(Boolean) ? 'Live' : 'Offline'
-      bars.forEach((t, i) => t.classList.toggle('on', up[i]))
+      $('b', tally).textContent = up.some(Boolean) ? 'Live on' : 'Off air'
     }
   }
   const at = stage && stage.tagAt, v = at ? clamp(now.tags * 1.6 - 0.6) : 0

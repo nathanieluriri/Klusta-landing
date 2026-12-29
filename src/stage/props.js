@@ -4,7 +4,8 @@ import {
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { SHOTS, footage, shot, sign } from './screens.js'
-import { PIC } from './shapes.js'
+import { CARDS, PIC } from './shapes.js'
+import { PLATFORMS } from '../platforms.js'
 import print from '../../brand/print.svg?raw'
 import mark from '../../brand/k-small.svg?raw'
 
@@ -229,8 +230,6 @@ export function tv(still) {
     m.position.set(x, y, 0.09); m.renderOrder = 3
     return m
   }
-  const live = label(sign('LIVE', 1.36, 0.54, '#101e37', '#82ebcd', true), 1.36, 0.54, -W / 2 + 0.98, H / 2 - 0.58)
-  const off = label(sign('OFFLINE', 1.96, 0.54, '#f2f6fc', '#40536c', true), 1.96, 0.54, -W / 2 + 1.28, H / 2 - 0.58)
   const wait = new Group()
   const ring = new Mesh(new RingGeometry(0.4, 0.5, 48, 1, 0, 1.6), new MeshBasicMaterial({ color: 0xf2f6fc, transparent: true, toneMapped: false }))
   const track = new Mesh(new RingGeometry(0.4, 0.5, 48), new MeshBasicMaterial({ color: 0xf2f6fc, transparent: true, toneMapped: false }))
@@ -238,24 +237,24 @@ export function tv(still) {
   ring.position.z = track.position.z = 0.09; ring.position.y = track.position.y = 0.1
   ring.renderOrder = track.renderOrder = 3
   wait.add(track, ring, line)
-  g.add(body, glass, halo, live, off, wait)
+  g.add(body, glass, halo, wait)
 
   /* The Klusta strip on the edge of the picture: left on wide screens, on top on tall ones. */
   const lamps = [], dead = new Color(0x31456a), lift = new Color(0x6f9dff), tint = new Color()
   const docks = ['wide', 'tall'].map((name) => {
     const p = PIC[name], tall = name === 'tall', t = p.strip / p.s, d = new Group()
-    const shell = new Mesh(new RoundedBoxGeometry(tall ? W + 0.1 : t, tall ? t : H + 0.1, 0.36, 4, 0.13), mat(PAPER, 0.38))
+    const shell = new Mesh(new RoundedBoxGeometry(tall ? W + 0.1 : t, tall ? t : H + 0.1, 0.36, 4, 0.13), mat(0x1b3159, 0.3, 0.15))
     d.add(shell)
     p.seats.forEach((q, i) => {
       const at = q / p.s, lamp = new Mesh(roundRect(tall ? 0.86 : 0.15, tall ? 0.15 : 0.86, 0.075), new MeshBasicMaterial({ toneMapped: false }))
       const mouth = new Mesh(new RoundedBoxGeometry(tall ? 1.1 : 0.12, tall ? 0.12 : 0.62, 0.24, 2, 0.05), mat(NAVY, 0.5))
       lamp.position.set(tall ? at : 0.06, tall ? -0.06 : at, 0.183)
       mouth.position.set(tall ? at : -t / 2, tall ? t / 2 : at, 0)
-      const well = new Mesh(roundRect(tall ? 1.06 : 0.33, tall ? 0.33 : 1.06, 0.16), new MeshBasicMaterial({ color: 0x101e37, toneMapped: false }))
+      const well = new Mesh(roundRect(tall ? 1.06 : 0.33, tall ? 0.33 : 1.06, 0.16), new MeshBasicMaterial({ color: 0x0a1428, toneMapped: false }))
       well.position.set(lamp.position.x, lamp.position.y, 0.1815)
       lamps.push({ lamp, i }); d.add(well, lamp, mouth)
     })
-    const k = decal(mark, tall ? 0.5 : 0.42, { 'k-one': '#134cc7', 'k-two': '#43cba9', 'k-one-deep': '#0e3896', 'k-two-deep': '#2ea587' })
+    const k = decal(mark, tall ? 0.5 : 0.42, { 'k-one': '#80c1ff', 'k-two': '#82ebcd', 'k-one-deep': '#4a8ee0', 'k-two-deep': '#4fb99d' })
     k.position.set(tall ? -W / 2 + 0.5 : 0, tall ? 0 : H / 2 - 0.36, 0.184)
     d.add(k)
     d.position.set(tall ? 0 : -W / 2 - t / 2, tall ? H / 2 + t / 2 : 0, 0)
@@ -265,6 +264,7 @@ export function tv(still) {
 
   let bad = 0
   g.userData.ui = { t: film.t, ready: film.ready, rest: () => film.run(false) }
+  g.userData.film = film; g.userData.map = u.map
   g.userData.live = (dt, now, s, stage) => {
     const down = stage.air ? 0 : 1
     bad = still ? down : bad + (down - bad) * (1 - Math.exp(-dt * (down ? 5 : 9)))
@@ -273,14 +273,11 @@ export function tv(still) {
     u.uBad.value = bad; u.uShade.value = s.fill; u.uTall.value = stage.tall ? 1 : 0
     res.copy(stage.shared.uRes.value)
     hu.uDim.value = s.halo * (1 - s.fill)
-    const badge = Math.max(0, 1 - s.fill * 3)
-    live.material.opacity = badge * (bad < 0.5 ? 1 : 0); off.material.opacity = badge * (bad < 0.5 ? 0 : 1)
-    live.visible = off.visible = badge > 0
     wait.visible = bad > 0.02
     ring.material.opacity = line.material.opacity = bad; track.material.opacity = bad * 0.22
     ring.rotation.z = -now * 3.6
-    wait.position.x = stage.tall ? -s.tv.p[0] / s.tv.s * (1 - s.fill) : s.fill * W * 0.22
-    wait.position.y = stage.tall ? s.fill * H * 0.2 : 0
+    wait.position.x = stage.tall ? -s.tv.p[0] / s.tv.s * (1 - s.fill) : W * (0.12 + s.fill * 0.1)
+    wait.position.y = stage.tall ? H * 0.1 : 0
     wait.scale.setScalar(1 - s.fill * 0.45)
     docks[0].visible = !stage.tall && s.hold > 0.01; docks[1].visible = stage.tall && s.hold > 0.01
     /* Each lamp takes its cable's colour, brightened where that colour is dark. */
@@ -291,5 +288,53 @@ export function tv(still) {
       lamp.material.color.copy(dead).lerp(tint, stage.carry[i])
     }
   }
+  return g
+}
+
+/* The same live picture on four platforms, held upright like a phone. */
+const SLICE = /* glsl */ `
+precision highp float;
+uniform sampler2D map; in vec2 vUv; out vec4 o;
+void main(){ o = vec4(texture(map, vec2(0.66 + (vUv.x - 0.5) * 0.316, vUv.y)).rgb, 1.0); }`
+
+const TINT = { tiktok: ['#fe2c55', '#0b0b0f'], instagram: ['#e1306c', '#d62976'], youtube: ['#ff0033', '#ff0033'], facebook: ['#f02849', '#0866ff'] }
+const FACES = [['Ada', 'Watching from Jos'], ['Tunde', 'So clear today'], ['Mum', 'I can see you!'], ['Chidi', 'Sing it again'], ['Zainab', 'Hello from Kano'], ['Kemi', 'What a voice']]
+function face(name, n) {
+  const w = 472, h = 840, c = document.createElement('canvas'), x = c.getContext('2d'), [red, own] = TINT[name], p = PLATFORMS[name]
+  c.width = w; c.height = h
+  const text = (t, px, py, size, weight = 600) => { x.font = `${weight} ${size}px "Archivo Variable", sans-serif`; x.fillText(t, px, py) }
+  const pill = (px, py, pw, ph, r, fill) => { x.fillStyle = fill; x.beginPath(); x.roundRect(px, py, pw, ph, r); x.fill() }
+  const shade = x.createLinearGradient(0, h, 0, h * 0.42)
+  shade.addColorStop(0, '#060c1af2'); shade.addColorStop(1, '#060c1a00')
+  x.fillStyle = shade; x.fillRect(0, 0, w, h)
+  x.textBaseline = 'middle'
+  pill(28, 28, 112, 54, name === 'youtube' ? 8 : 14, red); x.fillStyle = '#fff'; text('LIVE', 46, 57, 32, 760)
+  pill(150, 28, 116, 54, 14, '#060c1a99'); x.fillStyle = '#fff'; text(['3,102', '1,248', '864', '517'][n], 166, 57, 30)
+  for (let i = 0; i < 2; i++) {
+    const [who, says] = FACES[(n * 2 + i) % 6], y = 556 + i * 78
+    x.fillStyle = ['#64adff', '#82ebcd', '#f2f6fc'][(n + i) % 3]; x.beginPath(); x.arc(54, y, 25, 0, 7); x.fill()
+    x.fillStyle = '#101e37'; x.textAlign = 'center'; text(who[0], 54, y + 1, 28, 760); x.textAlign = 'left'
+    x.fillStyle = '#c9d6ea'; text(who, 92, y - 16, 25); x.fillStyle = '#fff'; text(says, 92, y + 16, 29)
+  }
+  pill(24, 714, 98, 98, 28, own)
+  x.save(); x.translate(47, 737); x.scale(52 / 24, 52 / 24); x.fillStyle = '#fff'; x.fill(new Path2D(p.d)); x.restore()
+  x.fillStyle = '#fff'; x.font = '720 46px "Anybody Variable", sans-serif'; x.fillText(p.name, 142, 765)
+  const t = new CanvasTexture(c)
+  t.colorSpace = SRGBColorSpace; t.anisotropy = 8
+  return t
+}
+export function cards(still, stage) {
+  const g = new Group(), { w, h, y, at } = CARDS, map = stage.need('tv').userData.map
+  const glass = new ShaderMaterial({ uniforms: { map }, vertexShader: flat, fragmentShader: SLICE, glslVersion: '300 es' })
+  let t
+  Object.keys(PLATFORMS).forEach((name, n) => {
+    const d = new Group()
+    const body = new Mesh(new RoundedBoxGeometry(w + 0.14, h + 0.14, 0.22, 5, 0.1), mat(0x1b3159, 0.3, 0.15))
+    const film = new Mesh(roundRect(w, h, 0.17), glass), over = new Mesh(roundRect(w, h, 0.17), new MeshBasicMaterial({ map: (t = face(name, n)), transparent: true, depthWrite: false, toneMapped: false }))
+    film.position.z = 0.113; over.position.z = 0.118; over.renderOrder = 3
+    d.add(body, film, over); d.position.set(at[n], y, 0.05)
+    g.add(d)
+  })
+  g.userData.ui = { t, ready: stage.need('tv').userData.ui.ready }
   return g
 }

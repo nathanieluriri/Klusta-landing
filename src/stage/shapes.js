@@ -52,20 +52,6 @@ class Pen {
     }
     return this
   }
-  jump(x, y, deg, z = 0) {
-    this.w = 0
-    this.put(0.02)
-    this.x = x; this.y = y; this.z = z; this.a = (deg * Math.PI) / 180
-    this.put(0.5)
-    this.w = 1
-    this.put(0.02)
-    return this
-  }
-  box() {
-    const xs = this.pts.filter((p) => p.w).map((p) => p.x)
-    const ys = this.pts.filter((p) => p.w).map((p) => p.y)
-    return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
-  }
 }
 
 function sampleAt(pts, d) {
@@ -84,27 +70,18 @@ const shape = (fn) => {
   return d
 }
 
-/* The word LIVE, written by all the lines side by side. */
-const live = (() => {
-  const G = 0.068, s = G * N, H = 5.6, r = s * 0.55, gap = 0.62
-  const pen = new Pen(s / 2, H, -90)
-  pen.line(H - s / 2 - r).turn(r, 90).line(s * 0.95)
-  let x = pen.x + gap
-  pen.jump(x + s / 2, H, -90).line(H)
-  x += s + gap * 0.7
-  const lean = 72, rad = (lean * Math.PI) / 180
-  const drop = (H - s / 2 - r * (1 - Math.cos(rad))) / Math.sin(rad)
-  pen.jump(x + s / 2, H, -lean).line(drop).turn(r, lean * 2).line(drop)
-  x = pen.x + s / 2 + gap * 0.75
-  const arm = s * 1.25
-  pen.jump(x + s / 2 + r + arm, H - s / 2, 180).line(arm).turn(r, 90).line(H - s - 2 * r).turn(r, 90).line(arm)
-  pen.jump(x + s + 0.1, H / 2, 0).line(r + arm - s / 2 - 0.35)
-  const b = pen.box(), pts = pen.pts, long = pts[pts.length - 1].s
-  return shape((i, u) => {
-    const p = sampleAt(pts, u * long), o = woven(i) * G
-    return [p.x + p.nx * o - (b[0] + b[1]) / 2, p.y + p.ny * o - H / 2, p.z, p.w]
-  })
-})()
+/* One ribbon that shares itself between four platforms. The top lines leave first, so nothing crosses. */
+export const CARDS = { w: 2.36, h: 4.2, y: 1, at: [-4.23, -1.41, 1.41, 4.23] }
+const out = shape((i, u) => {
+  const G = 0.072, down = (N - 1) / 2 - woven(i), k = Math.min(3, Math.floor(down / 5.25)), first = Math.ceil(k * 5.25), j = down - first
+  const y = -2.3 - down * G, r = 0.5 + j * G, cx = CARDS.at[k] - 0.5 - 2 * G, cy = -2.3 - first * G + 0.5
+  const x0 = -24, run = cx - x0, arc = r * Math.PI / 2, rise = CARDS.y - CARDS.h / 2 + 0.2 - cy
+  let d = u * (run + arc + rise)
+  if (d < run) return [x0 + d, y, 0]
+  d -= run
+  if (d < arc) return [cx + Math.sin(d / r) * r, cy - Math.cos(d / r) * r, 0]
+  return [cx + r, cy + d - arc, 0]
+})
 
 const lineTo = (stops) => {
   /* Catmull-Rom through centre stops: [x, y, z]. */
@@ -295,7 +272,7 @@ const strips = shape((i, u) => {
 })
 
 export function buildShapes(tall) {
-  const list = { feed: feed(tall), solo: solo(tall), plug, tunnel, live, drift, city, mark, far, apart, cloth, strips }
+  const list = { feed: feed(tall), solo: solo(tall), plug, tunnel, out, drift, city, mark, far, apart, cloth, strips }
   const names = Object.keys(list), data = new Float32Array(names.length * N * M * 4)
   names.forEach((n, i) => data.set(list[n], i * N * M * 4))
   return { data, rows: names.length * N, index: Object.fromEntries(names.map((n, i) => [n, i])) }

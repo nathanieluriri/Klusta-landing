@@ -16,7 +16,7 @@ const partials = {
     handler: (html, { path }) => {
       const file = path.split('/').pop() || 'index.html'
       return html
-        .replace(/<!-- (head|header|footer|plugs) -->/g, (_, name) => part(name))
+        .replace(/<!-- (head|header|footer|plugs|dock) -->/g, (_, name) => part(name))
         .replaceAll(`href="./${file}" data-nav`, `href="./${file}" aria-current="page" data-nav`)
     },
   },

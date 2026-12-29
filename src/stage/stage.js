@@ -1,20 +1,21 @@
 import { Euler, Group, NeutralToneMapping, PerspectiveCamera, Scene, Vector2, Vector3, WebGLRenderer } from 'three'
 import { Strands, pair, skyQuad } from './strands.js'
 import { PIC, SEAT, seatsAt } from './shapes.js'
-import { device, display, laptop, phone, studio, tv } from './props.js'
+import { cards, device, display, laptop, phone, studio, tv } from './props.js'
 
-const PROPS = { tv, lap: laptop, mon: display, ph: phone }
+const PROPS = { tv, lap: laptop, mon: display, ph: phone, cards }
 const SPOTS = ['box', ...Object.keys(PROPS)]
 const HIDE = { p: [0, 0, 0], r: [0, 0, 0], s: 0 }
 
 /* hold: 1 where the plugs, the strip and the picture sit fixed to the layout. fill: 1 where the picture fills the screen.
-   lit: how awake each network is. cut: how far each one is cut. play: 1 where visitors can cut them. */
+   lit: how awake each network is. cut: how far each one is cut. play: 1 where visitors can cut them.
+   ui: 1 where the picture wears a live screen. */
 export const REST = {
   shape: 'feed', cam: [0, 0, 14], look: [0, 0, 0], shift: [0, 0], fov: 35, roll: 0, span: 0, pack: 1.8, spin: [0, 0, 0], move: [0, 0, 0],
   sky0: '#ffffff', sky1: '#dfe9f8', glow: '#ffffff', glowAt: [0.5, 0.5, 0.6],
   a: '#80c1ff', b: '#f2f6fc', c: '#82ebcd', dull: '#3d5478', spark: '#ffffff', deep: '#101e37',
-  lit: [1, 1, 1], cut: [0, 0, 0], play: 0, tags: 0, hold: 0, fill: 0, halo: 0.6, floor: 640, flow: 0.12, freq: 3, pulse: 0.9, sway: 1, swirl: 0.8, r: 0.046, fog: [16, 70], curtain: 0, clear: [-0.2, -0.2], hush: 0, par: 0.55,
-  box: HIDE, tv: HIDE, lap: HIDE, mon: HIDE, ph: HIDE,
+  lit: [1, 1, 1], cut: [0, 0, 0], play: 0, tags: 0, ui: 0, hold: 0, fill: 0, halo: 0.6, floor: 640, flow: 0.12, freq: 3, pulse: 0.9, sway: 1, swirl: 0.8, r: 0.046, fog: [16, 70], curtain: 0, clear: [-0.2, -0.2], hush: 0, par: 0.55,
+  box: HIDE, tv: HIDE, lap: HIDE, mon: HIDE, ph: HIDE, cards: HIDE,
 }
 
 const COLOURS = new Set(['sky0', 'sky1', 'glow', 'a', 'b', 'c', 'dull', 'spark', 'deep'])
@@ -84,7 +85,7 @@ export class Stage {
   /* Screens are only built on pages that show them. */
   need(name) {
     if (this.props[name]) return this.props[name]
-    const o = PROPS[name](this.still)
+    const o = PROPS[name](this.still, this)
     this.props[name] = o
     this.world.add(o)
     o.userData.ui?.ready.then(() => this.onready?.())
@@ -134,7 +135,7 @@ export class Stage {
   open() {
     if (this.still) return
     const s = this.sample(this.y)
-    this.blend = { from: { ...s, from: 'far', to: 'far', m: 0, tags: 0, cam: [s.cam[0] - 6, s.cam[1], s.cam[2] * 0.6] }, paint: [0, 0].map(() => this.colours(this.rooms[0], this.y)), t: 0, long: 2.1 }
+    this.blend = { from: { ...s, from: 'far', to: 'far', m: 0, tags: 0, ui: 0, cam: [s.cam[0] - 6, s.cam[1], s.cam[2] * 0.6] }, paint: [0, 0].map(() => this.colours(this.rooms[0], this.y)), t: 0, long: 2.1 }
   }
 
   /* Colours belong to a section, so its words always sit on its own ground. */
@@ -295,6 +296,7 @@ export class Stage {
       o.scale.setScalar(q.s)
     }
     if (this.props.tv?.visible) this.props.tv.userData.live(dt, this.t * live, s, this)
+    else if (this.props.cards?.visible) this.props.tv.userData.film.run(true)
     else this.props.tv?.userData.ui.rest?.()
     this.box.userData.lamps(carry, this.t * live)
 
@@ -302,6 +304,9 @@ export class Stage {
     /* The plugs follow their cable ends: in the strip, or pulled out of it. */
     const project = (p) => { const v = p.applyMatrix4(w.matrixWorld).project(cam); return [(v.x + 1) * 0.5 * this.w, (1 - v.y) * 0.5 * this.h] }
     this.tagAt = s.tags > 0.01 ? seatsAt(this.tall).map((p, i) => [...project(new Vector3(...p).addScaledVector(u.uPull.value, this.cut[i])), this.cut[i]]) : null
+    /* Three corners of the picture carry the live screen drawn over it. */
+    const t = this.props.tv
+    this.picAt = s.ui > 0.01 && t?.visible ? [[-1, 1], [1, 1], [-1, -1]].map(([a, b]) => { const v = new Vector3(a * PIC.wide.w / 2, b * PIC.wide.h / 2, 0.09).applyMatrix4(t.matrixWorld).project(cam); return [(v.x + 1) * 0.5 * this.w, (1 - v.y) * 0.5 * this.h] }) : null
     return Math.abs(y - this.y) > 0.05 || !!this.blend
   }
 }

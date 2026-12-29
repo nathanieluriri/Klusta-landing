@@ -165,13 +165,15 @@ function loop(now) {
 }
 
 /* Moving between pages keeps the lines alive: they fly from one page's shape to the next. */
+let here = location.pathname
 async function go(url, push) {
   try {
     const [res] = await Promise.all([fetch(url), (root.classList.add('leaving'), root.classList.remove('open'), new Promise((r) => setTimeout(r, calm.matches ? 0 : 260)))])
     if (!res.ok) throw 0
     const doc = new DOMParser().parseFromString(await res.text(), 'text/html'), next = $('#main', doc)
     if (!next) throw 0
-    if (push) history.pushState({ y: 0 }, '', url)
+    here = new URL(url).pathname
+    if (push) try { history.pushState({ y: 0 }, '', url) } catch { /* sandboxed page */ }
     document.title = doc.title
     main.replaceWith(document.importNode(next, true))
     $('#nav').replaceWith(document.importNode($('#nav', doc), true))
@@ -198,7 +200,7 @@ addEventListener('click', (e) => {
   const u = new URL(a.href)
   if (u.origin !== location.origin || !/(\.html|\/)$/.test(u.pathname) || u.hash) return
   e.preventDefault()
-  if (u.pathname === location.pathname) { root.classList.remove('open'); $('#menu').setAttribute('aria-expanded', 'false'); $('.menu-word').textContent = 'Menu'; scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); return }
+  if (u.pathname === here) { root.classList.remove('open'); $('#menu').setAttribute('aria-expanded', 'false'); $('.menu-word').textContent = 'Menu'; scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); return }
   try { history.replaceState({ y: scrollY }, '') } catch { /* sandboxed page */ }
   $('.menu-word').textContent = 'Menu'
   go(u.href, true)

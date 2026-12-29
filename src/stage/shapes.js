@@ -115,21 +115,41 @@ const lineTo = (stops) => {
   }
 }
 
-/* Three networks come in apart, weave, and run into the back of the live picture. */
-const FEED = {
-  wide: { x: [-17, 3.4], y: [1.75, 0, -1.75], z: [-1.9, -0.4, 0.8], tag: -5.9 },
-  tall: { y: [12, 0], x: [-1.72, 0, 1.72], z: [-0.6, 0, 0.3], tag: 3.05 },
+/* The live picture with its Klusta strip. Three cables plug into the strip, then their lines run round the picture as its frame. */
+export const PIC = {
+  wide: { x: 3.1, y: 0, w: 10, h: 5.625, strip: 0.74, s: 1, gap: 0.11, g: 0.024, thin: 0.21, seats: [1.72, 0, -1.72] },
+  tall: { x: 0, y: 0, w: 4.7, h: 2.644, strip: 0.46, s: 0.47, gap: 0.07, g: 0.0165, thin: 0.17, seats: [-1.6, 0, 1.6] },
 }
-const feed = (tall) => shape((i, u) => {
-  const k = net(i), m = lane(i)
-  if (tall) {
-    const y = lerp(...FEED.tall.y, u), t = smooth((3.4 - y) / 2.3), away = clamp((y - 3.4) / 8)
-    return [lerp(FEED.tall.x[k] * (1 + away * 0.5) + m * 0.12 + Math.sin(y * 0.8 + k * 2) * 0.12, woven(i) * 0.1, t), y, lerp(FEED.tall.z[k], -0.5, t) + Math.sin(t * Math.PI) * (k - 1) * 0.5]
-  }
-  const x = lerp(...FEED.wide.x, u), t = smooth((x + 5.6) / 5.4), away = clamp((-6 - x) / 11)
-  return [x, lerp(FEED.wide.y[k] * (1 + away * 0.55) + m * 0.13 + Math.sin(x * 0.55 + k * 2.1) * 0.2, woven(i) * 0.1, t), lerp(FEED.wide.z[k], -0.85, t) + Math.sin(t * Math.PI) * (1 - k) * 0.7]
-})
-export const tagsAt = (tall) => [0, 1, 2].map((k) => (tall ? [FEED.tall.x[k] * 1.03, FEED.tall.tag, FEED.tall.z[k]] : [FEED.wide.tag, FEED.wide.y[k] * 1.03 + Math.sin(FEED.wide.tag * 0.55 + k * 2.1) * 0.2, FEED.wide.z[k]]))
+for (const p of Object.values(PIC)) p.band = p.gap + 20 * p.g
+/* Where along each line its plug sits. */
+export const SEAT = 0.36
+
+export const seatsAt = (tall) => {
+  const p = PIC[tall ? 'tall' : 'wide']
+  return p.seats.map((q) => (tall ? [q, p.y + p.h / 2 + p.strip, 0] : [p.x - p.w / 2 - p.strip, q, 0]))
+}
+const feed = (tall) => {
+  const p = PIC[tall ? 'tall' : 'wide'], mid = p.gap + 10 * p.g, r = mid + 0.09, seats = seatsAt(tall), side = tall ? -1 : 1
+  const pen = tall ? new Pen(p.x, p.y + p.h / 2 + p.strip / 2, 180) : new Pen(p.x - p.w / 2 - p.strip / 2, p.y, 90)
+  const near = tall ? p.w / 2 + mid : p.h / 2 + mid, far = tall ? p.h + p.strip / 2 + mid : p.w + p.strip / 2 + mid, turn = tall ? 90 : -90
+  pen.line(near - r).turn(r, turn).line(far - 2 * r).turn(r, turn).line(near * 2 - 2 * r).turn(r, turn).line(far - 2 * r).turn(r, turn).line(near - r)
+  const pts = pen.pts, long = pts[pts.length - 1].s
+  return shape((i, u) => {
+    const k = net(i), m = lane(i), [sx, sy] = seats[k]
+    if (u <= SEAT) {
+      const t = u / SEAT
+      if (tall) {
+        const y = lerp(13, sy, t), close = smooth((6.4 - y) / 3), away = clamp((y - 4) / 8)
+        return [sx * (1 + away * 0.5) + m * lerp(0.13, 0.066, close) + Math.sin(y * 0.8 + k * 2) * 0.14 * (1 - close), y, lerp([-0.8, 0, 0.5][k], 0, close)]
+      }
+      const x = lerp(-30, sx, t), close = smooth((x + 7.4) / 3.2), away = clamp((-6 - x) / 12)
+      return [x, sy * (1 + away * 0.6) + m * lerp(0.15, 0.074, close) + Math.sin(x * 0.55 + k * 2.1) * 0.3 * (1 - close), lerp([-1.6, -0.3, 0.7][k], 0, close)]
+    }
+    const v = (u - SEAT) / (1 - SEAT), o = woven(i) * p.g * side, q = sampleAt(pts, Math.max(0, (v - 0.04) / 0.96) * long)
+    const x = q.x + q.nx * o, y = q.y + q.ny * o, t = clamp(v / 0.04)
+    return [lerp(sx + (tall ? m * 0.066 : 0), x, t), lerp(sy + (tall ? 0 : m * 0.074), y, t), 0, lerp(1, p.thin, smooth(t * 3))]
+  })
+}
 
 /* Only the venue Wi-Fi feeds the picture. The other two networks lie on the floor, paid for and unused. */
 const solo = (tall) => {

@@ -4,7 +4,7 @@
 
 The marketing site for Klusta, which keeps live events on air by sharing one stream across Wi-Fi, Ethernet and mobile data.
 
-The whole site is told with 21 lines: seven for Wi-Fi, seven for Ethernet, seven for mobile data. They feed a live picture. Visitors can switch a network off and watch the other lines carry on.
+The whole site is told with 21 lines: seven for Wi-Fi, seven for Ethernet, seven for mobile data. They plug into a live picture and run around it as its frame. Visitors can pull a plug out and watch the other networks carry on.
 
 ## Run it
 
@@ -34,12 +34,29 @@ Each page story has two versions: `wide` for computers and `tall` for phones. A 
 - `src/stage/shapes.js`: every shape the lines can take.
 - `src/stage/strands.js`: how the lines are drawn, moved and cut.
 - `src/stage/props.js`: the device, laptop, monitor, phone and live picture.
-- `src/stage/screens.js`: the drawn broadcast, and the app screenshots in `src/screens/`.
+- `src/stage/screens.js`: the live footage in `src/live/`, and the app screenshots in `src/screens/`.
+- `src/pages/machine.js`: the live picture with its three plugs, shared by Home and How it works.
+- `partials/plugs.html`: the three plugs visitors can pull. They are real buttons, so keyboards and screen readers can use them.
 - `src/pages/worlds.js`: the colours of each scene, taken from klusta.app.
 - `src/planner.js`: plan prices and the helper on the Plans page. The same prices are written in `index.html` and `plans.html`.
 - `partials/`: the head, header and footer that all pages share.
 
-In a story, `lit` says how awake each network is, `cut` cuts one, and `play: 1` lets visitors cut them.
+In a story, `lit` says how awake each network is, `cut` cuts one, and `play: 1` lets visitors cut them. `hold: 1` fits the live picture to the free space above the words, and `fill: 1` flies into it until it fills the screen.
+
+## The live footage
+
+The picture is a 16 second loop of real stage footage: a singer, a guitarist, a bass player and the crowd. The clips are numbers 478, 475, 471 and 4188 from mixkit.co, under its free licence, cut together and coloured to match Klusta's blues.
+
+To show your own event, replace these files in `src/live/` and keep the names. Get the people in it to agree first.
+
+| File | What it is |
+| --- | --- |
+| `live.mp4` | H.264, 1280x720, no sound, about 2 MB |
+| `live-small.mp4` | the same at 640x360, for phones |
+| `live.webm` | VP9, for browsers without H.264 |
+| `live.webp` | the first frame, shown while the video loads |
+
+A dark picture with one clear subject works best, because words sit on its left side when it fills the screen.
 
 ## The logo
 
@@ -68,6 +85,6 @@ In headlines, `src/main.js` swaps the K by itself. The page text stays a normal 
 ## Motion and small phones
 
 - Scrolling is the browser's own. Nothing takes it over.
-- Visitors who ask their device for less motion get one still picture per section.
+- Visitors who ask their device for less motion, or to save data, get a still picture in place of the video. With less motion, each section is also one still scene.
 - If the 3D can't start, the pages still work as text.
 - The picture quality drops by itself when a device is slow.

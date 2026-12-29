@@ -1,18 +1,19 @@
-import { Group, NeutralToneMapping, PerspectiveCamera, Scene, Vector2, Vector3, WebGLRenderer } from 'three'
+import { Euler, Group, NeutralToneMapping, PerspectiveCamera, Scene, Vector2, Vector3, WebGLRenderer } from 'three'
 import { Strands, pair, skyQuad } from './strands.js'
-import { tagsAt } from './shapes.js'
+import { PIC, SEAT, seatsAt } from './shapes.js'
 import { device, display, laptop, phone, studio, tv } from './props.js'
 
 const PROPS = { tv, lap: laptop, mon: display, ph: phone }
 const SPOTS = ['box', ...Object.keys(PROPS)]
 const HIDE = { p: [0, 0, 0], r: [0, 0, 0], s: 0 }
 
-/* lit: how awake each network is. cut: how far each one is cut. play: 1 where visitors can cut them. */
+/* hold: 1 where the plugs, the strip and the picture sit fixed to the layout. fill: 1 where the picture fills the screen.
+   lit: how awake each network is. cut: how far each one is cut. play: 1 where visitors can cut them. */
 export const REST = {
   shape: 'feed', cam: [0, 0, 14], look: [0, 0, 0], shift: [0, 0], fov: 35, roll: 0, span: 0, pack: 1.8, spin: [0, 0, 0], move: [0, 0, 0],
   sky0: '#ffffff', sky1: '#dfe9f8', glow: '#ffffff', glowAt: [0.5, 0.5, 0.6],
   a: '#80c1ff', b: '#f2f6fc', c: '#82ebcd', dull: '#3d5478', spark: '#ffffff', deep: '#101e37',
-  lit: [1, 1, 1], cut: [0, 0, 0], play: 0, tags: 0, flow: 0.12, freq: 3, pulse: 0.9, sway: 1, swirl: 0.8, r: 0.046, fog: [16, 70], curtain: 0, clear: [-0.2, -0.2], hush: 0, par: 0.55,
+  lit: [1, 1, 1], cut: [0, 0, 0], play: 0, tags: 0, hold: 0, fill: 0, halo: 0.6, floor: 640, flow: 0.12, freq: 3, pulse: 0.9, sway: 1, swirl: 0.8, r: 0.046, fog: [16, 70], curtain: 0, clear: [-0.2, -0.2], hush: 0, par: 0.55,
   box: HIDE, tv: HIDE, lap: HIDE, mon: HIDE, ph: HIDE,
 }
 
@@ -67,6 +68,9 @@ export class Stage {
     this.cut = [0, 0, 0]
     this.air = 1
     this.tagAt = null
+    this.px = 80
+    this.plug = 164
+    this.gut = 60
     this.y = null
     this.vel = 0
     this.ptr = new Vector2()
@@ -80,9 +84,10 @@ export class Stage {
   /* Screens are only built on pages that show them. */
   need(name) {
     if (this.props[name]) return this.props[name]
-    const o = PROPS[name]()
+    const o = PROPS[name](this.still)
     this.props[name] = o
     this.world.add(o)
+    o.userData.ui?.ready.then(() => this.onready?.())
     return o
   }
 
@@ -99,7 +104,6 @@ export class Stage {
     if (!next) return false
     const o = this.need(next)
     const { ui } = o.userData
-    ui.draw?.(0)
     Promise.resolve(ui.ready).then(() => { if (ui.t.image) this.renderer.initTexture(ui.t); this.onready?.() })
     this.renderer.compile(o, this.cam, this.scene)
     o.userData.prime = 3
@@ -198,6 +202,7 @@ export class Stage {
       paint[1] = paint[0]; paint[0] = this.blend.paint[0]
       edge = q * 1.2 - 0.1; bulge = Math.sin(q * Math.PI) * 0.1
     } else this.paint = paint
+    this.tone = paint[1]
     this.shared.uEdge.value = edge
     this.shared.uBulge.value = bulge
     paint.forEach((p, i) => {
@@ -211,7 +216,8 @@ export class Stage {
     u.uSway.value = s.sway * live; u.uSwirl.value = s.swirl;
     u.uKick.value = Math.min(0.55, Math.abs(this.vel) * 0.16) * live * s.sway
     u.uR.value = s.r; u.uFog0.value = s.fog[0]; u.uFog1.value = s.fog[1]
-    u.uCurtain.value = s.curtain; u.uClear.value.set(...s.clear); u.uTop.value = 130 / this.h; u.uHush.value = s.hush
+    u.uHold.value = s.hold
+    u.uCurtain.value = s.curtain; u.uClear.value.set(...s.clear); u.uTop.value = (130 - (this.tall ? 0 : 60) * s.hold) / this.h; u.uHush.value = s.hush
     this.strands.curtain.visible = s.curtain > 0.01
 
     if (pointer) this.aim.set(pointer[0], pointer[1])
@@ -234,17 +240,42 @@ export class Stage {
       const need = this.tall ? Math.max(s.span, s.span * s.pack * aspect) : s.span
       if (wide < need) { at.sub(look).multiplyScalar(need / wide).add(look); d = at.distanceTo(look) }
     }
-    at.x += this.ptr.x * s.par * Math.min(1, d / 10) * live
-    at.y += this.ptr.y * s.par * 0.6 * Math.min(1, d / 10) * live
+    let [sx, sy] = s.shift, roll = s.roll
+    const lens = 2 * Math.tan((s.fov * Math.PI) / 360), loose = 1 - s.fill * 0.94
+    if (s.hold > 0.001) {
+      /* The picture is measured in pixels, so it always clears the header, the words and the plugs. */
+      const p = PIC[this.tall ? 'tall' : 'wide'], top = p.h / 2 + (this.tall ? p.strip : p.band), high = top + p.h / 2 + p.band
+      let pin = this.tall ? (this.view < 720 ? 130 : 152) : this.view < 520 ? 74 : 86
+      const px = Math.max(this.tall ? 40 : 26, this.tall ? Math.min((s.floor - pin) / high, (this.w - 24) / (p.w + p.band * 2)) : Math.min((s.floor - pin) / (top * 2), (this.w - this.gut - this.plug - 130) / (p.w + p.strip + p.band)))
+      if (this.tall) pin += Math.max(0, (s.floor - pin - high * px) * 0.42)
+      const to = new Vector3(p.x, p.y, 0), away = at.clone().sub(look).setLength(this.h / (lens * px)).add(to)
+      at.lerp(away, s.hold); look.lerp(to, s.hold)
+      sx += ((this.tall ? 0 : 1 - (2 * (this.gut + (p.w / 2 + p.band) * px)) / this.w) - sx) * s.hold
+      sy += (1 - (2 * (pin + top * px)) / this.h - sy) * s.hold
+      this.px = px
+    }
+    if (s.fill > 0.001 && s.tv.s > 0.01) {
+      const p = PIC.wide, to = new Vector3(...s.tv.p).applyEuler(w.rotation).add(w.position)
+      const out = new Vector3(0, 0, 1).applyEuler(new Euler(...s.tv.r)).applyEuler(w.rotation)
+      const near = Math.min(p.h / lens, p.w / (lens * aspect)) * s.tv.s * 0.955 + 0.083 * s.tv.s
+      at.lerp(to.clone().addScaledVector(out, near), s.fill); look.lerp(to, s.fill)
+      sx *= 1 - s.fill; sy *= 1 - s.fill; roll *= 1 - s.fill
+    }
+    d = at.distanceTo(look)
+    at.x += this.ptr.x * s.par * loose * Math.min(1, d / 10) * live
+    at.y += this.ptr.y * s.par * loose * 0.6 * Math.min(1, d / 10) * live
     cam.position.copy(at)
-    cam.up.set(Math.sin(s.roll), Math.cos(s.roll), 0)
+    cam.up.set(Math.sin(roll), Math.cos(roll), 0)
     cam.lookAt(look)
     cam.aspect = aspect
     cam.updateProjectionMatrix()
-    cam.projectionMatrix.elements[8] = -s.shift[0]
-    cam.projectionMatrix.elements[9] = -s.shift[1]
+    cam.projectionMatrix.elements[8] = -sx
+    cam.projectionMatrix.elements[9] = -sy
     cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
     u.uAspect.value = aspect
+    /* Pull and slack are set in pixels too, so a loose plug looks the same on every screen. */
+    if (this.tall) { u.uPull.value.set(0, (this.view < 720 ? 24 : 34) / this.px, 0.1); u.uSag.value.set(26 / this.px, 0, 0); u.uEnd.value = SEAT * (1 - 26 / this.px / (13 - seatsAt(true)[0][1])) }
+    else { u.uPull.value.set(-86 / this.px, -26 / this.px, 0.2); u.uSag.value.set(0, -54 / this.px, 0); u.uEnd.value = SEAT * (1 - (this.plug * 0.5) / this.px / (19 + seatsAt(false)[0][0])) }
     u.uPx.value = (2 * Math.tan((s.fov * Math.PI) / 360)) / (this.h * this.dpr)
 
     for (const name of SPOTS) {
@@ -262,17 +293,15 @@ export class Stage {
       o.position.set(q.p[0], q.p[1] + Math.sin(this.t * 0.9 + q.p[0]) * 0.04 * bob, q.p[2])
       o.rotation.set(q.r[0] + Math.sin(this.t * 0.7) * 0.012 * bob, q.r[1] + Math.sin(this.t * 0.5 + 1) * 0.02 * bob, q.r[2])
       o.scale.setScalar(q.s)
-      if (o.userData.ui?.draw && (this.still ? o.userData.drawn !== this.air : this.t - (o.userData.last ?? -1) > (this.w < 860 ? 0.062 : 0.031))) {
-        o.userData.ui.draw(this.still ? 2 : this.t, this.air); o.userData.last = this.t; o.userData.drawn = this.air
-      }
     }
+    if (this.props.tv?.visible) this.props.tv.userData.live(dt, this.t * live, s, this)
+    else this.props.tv?.userData.ui.rest?.()
     this.box.userData.lamps(carry, this.t * live)
 
     this.renderer.render(this.scene, cam)
-    this.tagAt = s.tags > 0.01 ? tagsAt(this.tall).map((p) => {
-      const v = new Vector3(...p).applyMatrix4(w.matrixWorld).project(cam)
-      return [(v.x + 1) * 0.5 * this.w, (1 - v.y) * 0.5 * this.h]
-    }) : null
+    /* The plugs follow their cable ends: in the strip, or pulled out of it. */
+    const project = (p) => { const v = p.applyMatrix4(w.matrixWorld).project(cam); return [(v.x + 1) * 0.5 * this.w, (1 - v.y) * 0.5 * this.h] }
+    this.tagAt = s.tags > 0.01 ? seatsAt(this.tall).map((p, i) => [...project(new Vector3(...p).addScaledVector(u.uPull.value, this.cut[i])), this.cut[i]]) : null
     return Math.abs(y - this.y) > 0.05 || !!this.blend
   }
 }

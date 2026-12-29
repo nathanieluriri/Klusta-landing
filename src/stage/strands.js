@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, DataTexture, DoubleSide, FloatType, InstancedBufferGeometry, Mesh, NearestFilter, RGBAFormat, ShaderMaterial, Vector2, Vector3 } from 'three'
-import { EACH, M, N, buildShapes } from './shapes.js'
+import { EACH, M, N, SEAT, buildShapes } from './shapes.js'
 
 /* Each section keeps its own colours. The edge between two sections cuts across sky and lines alike. */
 export const SKY = /* glsl */ `
@@ -24,7 +24,7 @@ vec3 sky(vec2 px){
 const MOVE = /* glsl */ `
 uniform highp sampler2D uTex;
 uniform float uFrom, uTo, uMix, uTime, uSway, uSwirl, uKick;
-uniform vec3 uCut;
+uniform vec3 uCut, uPull, uSag; uniform float uHold, uEnd;
 float h1(float n){ return fract(sin(n * 127.1 + 311.7) * 43758.5453); }
 float of(vec3 v, float id){ return id < ${EACH - 1}.5 ? v.x : id < ${EACH * 2 - 1}.5 ? v.y : v.z; }
 vec4 one1(float j, float s, float id){ return texelFetch(uTex, ivec2(int(j), int(s) * ${N} + int(id)), 0); }
@@ -36,7 +36,8 @@ vec4 raw(float j, float s, float id){
 vec4 at(float j, float id){
   /* A cut line springs back from the picture and hangs loose. */
   float cut = of(uCut, id), loose = j / ${M - 1}.0;
-  j *= 1.0 - cut * (0.56 + 0.07 * h1(id + 3.0));
+  float drain = clamp(smoothstep(0.1, 1.0, cut) * 1.3 - 0.3 * h1(id + 3.0), 0.0, 1.0);
+  j *= mix(1.0 - cut * (0.56 + 0.07 * h1(id + 3.0)), 1.0 - drain * (1.0 - uEnd), uHold);
   float u = j / ${M - 1}.0;
   float lag = 0.42 * (h1(id) * 0.45 + u * 0.55);
   float m = clamp((uMix * 1.42 - lag), 0.0, 1.0);
@@ -45,10 +46,14 @@ vec4 at(float j, float id){
   vec4 p = mix(a, b, m);
   float bump = m * (1.0 - m) * 4.0;
   p.xyz += bump * uSwirl * vec3(sin(u * 5.0 + id * 0.31), cos(u * 4.0 + id * 0.23), sin(u * 6.5 + id * 0.4) * 1.5);
-  p.xyz += uSway * vec3(0.05 * sin(p.y * 0.7 + uTime * 0.8), 0.09 * sin(p.x * 0.55 + uTime * 0.9 + p.z * 0.2), 0.16 * sin(p.x * 0.42 + p.y * 0.35 - uTime * 0.7));
-  float hang = cut * loose * loose * loose;
+  /* Held lines stay still from the plug onwards, so the frame never leaves the picture. */
+  float reach = clamp(u / uEnd, 0.0, 1.0), free = mix(1.0, 1.0 - smoothstep(0.45, 0.96, reach), uHold);
+  p.xyz += free * uSway * vec3(0.05 * sin(p.y * 0.7 + uTime * 0.8), 0.09 * sin(p.x * 0.55 + uTime * 0.9 + p.z * 0.2), 0.16 * sin(p.x * 0.42 + p.y * 0.35 - uTime * 0.7));
+  float hang = cut * loose * loose * loose * (1.0 - uHold);
   p.xyz += hang * vec3(sin(uTime * 1.3 + id) * 0.22, -1.1 - 0.5 * h1(id), sin(uTime * 1.1 + id * 2.0) * 0.3 + (h1(id + 9.0) - 0.5));
-  p.y += uKick * sin(u * 60.0 - uTime * 22.0 + id * 0.7) * 0.06;
+  float tug = u <= uEnd ? reach * reach : 1.0 - smoothstep(uEnd, ${SEAT}, u);
+  p.xyz += uHold * cut * (uPull * tug + uSag * 4.0 * reach * (1.0 - reach));
+  p.y += free * uKick * sin(u * 60.0 - uTime * 22.0 + id * 0.7) * 0.06;
   return p;
 }`
 
@@ -72,7 +77,7 @@ void main(){
   if (uPluck > 0.001) {
     vec4 cp = projectionMatrix * vec4(v, 1.0);
     vec2 d = cp.xy / max(cp.w, 0.01) - uPtr; d.x *= uAspect;
-    float f = exp(-dot(d, d) * uReach) * uPluck;
+    float f = exp(-dot(d, d) * uReach) * uPluck * mix(1.0, 1.0 - smoothstep(0.7, 1.0, j / ${M - 1}.0 / uEnd), uHold);
     v.xy += normalize(d + 1e-4) * f * min(-v.z, 16.0) * 0.055;
     v.z += f * 0.35;
   }
@@ -157,7 +162,7 @@ export class Strands {
     const u = (this.u = {
       ...shared,
       uTex: { value: null }, uFrom: { value: 0 }, uTo: { value: 0 }, uMix: { value: 0 },
-      uSway: { value: 1 }, uSwirl: { value: 0.8 }, uCut: { value: new Vector3() }, uShare: { value: 1 }, uKick: { value: 0 },
+      uSway: { value: 1 }, uSwirl: { value: 0.8 }, uCut: { value: new Vector3() }, uPull: { value: new Vector3() }, uSag: { value: new Vector3() }, uHold: { value: 0 }, uEnd: { value: SEAT }, uShare: { value: 1 }, uKick: { value: 0 },
       uR: { value: 0.041 }, uPx: { value: 0.001 }, uAspect: { value: 1 }, uPtr: { value: new Vector2(9, 9) }, uPluck: { value: 0 }, uReach: { value: 22 },
       uA: pair(), uB: pair(), uC: pair(), uDull: pair(), uSpark: pair(), uDeep: pair(),
       uLit: { value: new Vector3(1, 1, 1) }, uFlow: { value: 0 }, uFreq: { value: 3 }, uPulse: { value: 1 },

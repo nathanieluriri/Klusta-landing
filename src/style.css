@@ -13,6 +13,7 @@ body { margin: 0; color: var(--paper); font: 420 clamp(1.06rem, 0.98rem + 0.35vw
 h1, h2, p, ul, dl, dd { margin: 0 }
 h1, h2 { font-family: var(--display); font-weight: 720; font-stretch: 86%; line-height: 0.98; letter-spacing: -0.018em; text-wrap: balance }
 h1 { font-size: clamp(2.7rem, min(1.3rem + 5.1vw, 13.5vh), 6.6rem) }
+[data-page=home] h1 { font-size: clamp(2.6rem, min(1.3rem + 4.2vw, 11.4vh), 6rem) }
 h2 { font-size: clamp(2.35rem, min(1.3rem + 3.7vw, 11vh), 5.2rem) }
 a { color: inherit }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; border-radius: 6px }
@@ -64,12 +65,13 @@ main { transition: opacity 0.28s }
 .beat { position: relative; height: calc(var(--h) * 1vh); height: calc(var(--h) * 1svh) }
 .beat[data-ink=dark] { color: var(--navy) }
 html:not(.ready) .beat[data-ink=light] { background: var(--navy) }
+html:not(.ready) [data-page=home] .hero .hold { background: linear-gradient(#101e3700 30%, #101e37 78%), url(./live/live.webp) center top / cover no-repeat }
 html:not(.ready) .beat[data-room=mint] { background: var(--mint) }
 html:not(.ready) .only3d { display: none }
 .hold { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; align-items: center; padding: 96px var(--gut) 64px }
 .copy { width: min(44vw, 720px); display: grid; gap: clamp(16px, 1.6vw, 26px); justify-items: start }
 .copy > p { max-width: 33ch }
-.low .hold { align-items: flex-end }
+.low .hold { align-items: flex-end; padding-bottom: 52px }
 .low .copy { width: 100%; grid-template-columns: minmax(0, 1fr) minmax(0, 27rem); column-gap: 5vw; align-items: end; padding-right: 60px }
 .low h1, .low h2 { grid-row: span 2; max-width: 12.5em }
 .aside { display: grid; gap: clamp(14px, 1.5vw, 24px); justify-items: start }
@@ -94,33 +96,34 @@ html:not(.ready) .only3d { display: none }
 .js .copy > :not(h1):not(h2) { opacity: calc((var(--e, 0) - 0.62) * 4); transform: translateY(calc(max(0, 1 - (var(--e, 0) - 0.62) * 4) * 26px)) }
 .js .copy { opacity: calc((1 - var(--x, 0)) * 1.15) }
 
-.ride .hold { justify-content: center; text-align: center }
+.ride .hold { justify-content: center; text-align: center; overflow: clip }
 .swap { position: absolute; inset: 0 var(--gut); display: grid; place-content: center; font: 740 clamp(2.4rem, 1.2rem + 5vw, 6rem)/0.98 var(--display); font-stretch: 86%; letter-spacing: -0.018em; text-wrap: balance; text-shadow: 0 2px 34px #0c1830cc, 0 1px 8px #0c183099 }
 .js .swap { opacity: 0 }
 html:not(.js) .ride .hold { flex-direction: column; gap: 24px }
 html:not(.js) .swap { position: static }
 
-/* Network switches. The same three sit on the cables and in the words. */
-.nets { display: grid; gap: 10px; width: 100% }
-[data-net] { -webkit-tap-highlight-color: transparent; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 0 14px; border: 0; border-radius: 14px; padding: 13px 16px; background: var(--navy); color: var(--paper); font: 560 1rem/1.2 var(--text); text-align: left; cursor: pointer; transition: background 0.25s, color 0.25s }
-.net { font: 700 1.1rem/1.1 var(--display); display: flex; align-items: center; gap: 10px }
-.net::before { content: ''; width: 12px; height: 12px; border-radius: 50%; background: var(--c) }
-[data-net='0'] { --c: #4d9bf5 } [data-net='1'] { --c: #134cc7 } [data-net='2'] { --c: #4fd3b1 }
-[data-net='1'] .net::before { box-shadow: 0 0 0 2px #7da6f3 }
-.rate { font-variant-numeric: tabular-nums; color: #c7d6ed }
-.knob { width: 46px; height: 28px; border-radius: 14px; background: var(--mint); position: relative; transition: background 0.25s }
-.knob::before { content: ''; position: absolute; left: 21px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--navy); transition: transform 0.25s cubic-bezier(0.3, 1.5, 0.5, 1) }
-[data-net]:hover { background: #20324c }
-[data-net][aria-checked=false] { background: #dbe4f2; color: var(--muted) }
-[data-net][aria-checked=false] .rate { color: var(--muted) }
-[data-net][aria-checked=false] .net::before { background: var(--line); box-shadow: none }
-[data-net][aria-checked=false] .knob { background: #60748e }
-[data-net][aria-checked=false] .knob::before { transform: translateX(-18px); background: var(--paper) }
+/* Each switch is the plug on the end of its cable, in the cable's own colour. */
+.plugs { display: none }
+.ready .plugs { display: block; position: fixed; inset: 0; overflow: clip; pointer-events: none }
+[data-net='0'] { --c: #64adff } [data-net='1'] { --c: #f2f6fc } [data-net='2'] { --c: #82ebcd }
+[data-net] { --ink: var(--navy); --dead: #3f577e; --dead-ink: #f2f6fc; --out: 0; -webkit-tap-highlight-color: transparent; position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: auto; touch-action: manipulation; user-select: none; width: 168px; height: 58px; display: grid; align-content: center; gap: 4px; border: 0; border-radius: 13px 8px 8px 13px; padding: 0 26px 0 18px; text-align: left; white-space: nowrap; cursor: grab; color: var(--ink); background: linear-gradient(90deg, #101e3726 2px, #0000 2px 5px, #101e3726 5px 7px, #0000 7px) right 9px center / 7px 30px no-repeat var(--c); transition: background-color 0.3s, color 0.3s; box-shadow: 0 10px 26px #050c1a40 }
+[data-net]:active { cursor: grabbing }
+[data-room=paper] [data-net='0'] { --c: #4d9bf5 } [data-room=paper] [data-net='1'] { --c: #134cc7; --ink: #fff } [data-room=paper] [data-net='2'] { --c: #4fd3b1 }
+[data-room=paper] [data-net] { --dead: #b4c3da; --dead-ink: #101e37 }
+[data-net][aria-checked=false] { background-color: var(--dead); color: var(--dead-ink); --c: var(--dead) }
+[data-net]::before { content: ''; position: absolute; left: -15px; top: 16px; width: 17px; height: 26px; border-radius: 6px 0 0 6px; background: repeating-linear-gradient(90deg, #101e3759 0 2px, #0000 2px 5px) var(--c); transition: background-color 0.3s }
+[data-net]::after { content: ''; position: absolute; right: -15px; top: 15px; width: 16px; height: 28px; background: linear-gradient(#a8bada, #a8bada) 0 3px / 100% 6px no-repeat, linear-gradient(#a8bada, #a8bada) 0 19px / 100% 6px no-repeat; transform: scaleX(min(1, var(--out) * 3)); transform-origin: left }
+.net { font: 700 1.12rem/1 var(--display) }
+.rate { font: 560 0.92rem/1 var(--text); font-variant-numeric: tabular-nums }
+.flat .plugs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100% }
+.flat [data-net] { position: relative; visibility: visible; width: auto; padding: 0 10px 0 14px } .flat [data-net]::before, .flat [data-net]::after { display: none }
+.load { width: 100%; display: grid; gap: 10px }
+.load b { font: 720 clamp(1.9rem, 2.8vw, 2.7rem)/1 var(--display); font-stretch: 88%; font-variant-numeric: tabular-nums }
+.load span { display: flex; height: 16px; border-radius: 8px; overflow: hidden; background: #c7d6ed }
+.load i { flex: 1 1 0; transition: flex-grow 0.55s cubic-bezier(0.3, 1.2, 0.4, 1) }
+.load i:nth-child(1) { background: #4d9bf5 } .load i:nth-child(2) { background: #134cc7 } .load i:nth-child(3) { background: #4fd3b1 }
+.load i:not(.off):has(~ i:not(.off)) { box-shadow: inset -3px 0 0 var(--paper) }
 .say { font-weight: 620; min-height: 2.9em }
-.tags { display: none }
-.ready .tags { display: block; position: fixed; inset: 0; overflow: clip; pointer-events: none }
-.tags [data-net] { pointer-events: auto; position: absolute; left: 0; top: 0; visibility: hidden; grid-template-columns: auto auto; gap: 3px 16px; padding: 11px 14px; white-space: nowrap; box-shadow: 0 8px 24px #101e3730 }
-.tags .rate { grid-row: 2; font-size: 0.92rem } .tags .knob { grid-row: 1 / 3; grid-column: 2 }
 
 .tally { position: fixed; z-index: 5; right: 22px; bottom: 22px; display: flex; align-items: center; gap: 12px; background: var(--mint); color: var(--navy); border-radius: 12px; padding: 10px 14px; transition: opacity 0.35s, background 0.35s, color 0.35s; pointer-events: none }
 .tally.dark { background: var(--navy); color: var(--paper) }
@@ -200,7 +203,7 @@ html:not(.js) .swap { position: static }
   .low .copy { display: grid; grid-template-columns: minmax(0, 1fr); padding-right: 0 }
   .low h1, .low h2 { grid-row: auto }
   .high:not(.side) .hold { align-items: flex-start; padding-top: 118px }
-  h1 { font-size: clamp(2.2rem, min(11.4vw, 6.4vh), 5.4rem) } h2 { font-size: clamp(2rem, min(10.2vw, 5.6vh), 4.9rem) }
+  h1, [data-page=home] h1 { font-size: clamp(2.2rem, min(11.4vw, 6.4vh), 5.4rem) } h2 { font-size: clamp(2rem, min(10.2vw, 5.6vh), 4.9rem) }
   body { font-size: clamp(1.06rem, 2.5vw, 1.6rem) }
   .ride .hold { align-items: center }
   .tally { right: auto; left: var(--gut); top: 20px; bottom: auto; padding: 8px 12px }
@@ -209,10 +212,12 @@ html:not(.js) .swap { position: static }
   .plans article p:last-child { grid-column: 1 / 3 }
   .price { font-size: 1.9rem }
   .row { column-gap: 20px } .btn { padding-inline: 19px }
-  .nets { gap: 8px } .nets [data-net] { padding: 10px 14px }
   .cut .fine { font-size: 0.86rem }
-  .tags [data-net] { grid-template-columns: 1fr; padding: 9px 11px; gap: 2px; justify-items: start }
-  .tags .knob { display: none } .tags .net { font-size: 0.95rem; gap: 6px } .tags .rate { font-size: 0.82rem }
+  .cut h2 { font-size: clamp(1.9rem, min(9vw, 5vh), 4.6rem); margin-bottom: 6px } .say { min-height: 0 }
+  .ready [data-net] { width: var(--wide, 106px); height: 52px; padding: 0 0 7px; justify-items: center; text-align: center; border-radius: 12px 12px 8px 8px; background: linear-gradient(#101e3726 2px, #0000 2px 5px, #101e3726 5px 7px, #0000 7px) center bottom 5px / 30px 7px no-repeat var(--c) }
+  .ready [data-net]::before { left: calc(50% - 13px); top: -13px; width: 26px; height: 14px; border-radius: 6px 6px 0 0; background: repeating-linear-gradient(#101e3759 0 2px, #0000 2px 5px) var(--c) }
+  .ready [data-net]::after { right: auto; left: calc(50% - 14px); top: auto; bottom: -13px; width: 28px; height: 14px; background: linear-gradient(#a8bada, #a8bada) 3px 0 / 6px 100% no-repeat, linear-gradient(#a8bada, #a8bada) 19px 0 / 6px 100% no-repeat; transform: scaleY(min(1, var(--out) * 3)); transform-origin: top }
+  .net { font-size: 0.94rem } .rate { font-size: 0.8rem }
   .steps { max-width: none; gap: 10px } .steps li { padding-left: 34px }
   .try-grid { grid-template-columns: minmax(0, 1fr) }
 }
@@ -233,11 +238,26 @@ html:not(.js) .swap { position: static }
   .open { overflow: hidden }
   .foot nav { grid-template-columns: repeat(2, auto); gap: 2px 32px }
 }
+@media (max-height: 720px) { .load b { display: none } .low .hold { padding-bottom: 36px } }
+@media (max-height: 720px) and (max-aspect-ratio: 85/100) {
+  .low .hold { padding-bottom: 26px } .low .copy, .low .aside { gap: 11px }
+  .low .btn { padding: 14px 13px; font-size: 0.98rem } .low .row { gap: 6px 12px }
+}
 @media (max-height: 520px) and (min-aspect-ratio: 85/100) {
   h1, h2 { font-size: clamp(1.7rem, 9.5vh, 2.9rem) }
   .hold { padding-block: 70px 24px }
   .tally, .cut .fine { display: none }
   .low .copy { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) }
+  .low .hold { padding-bottom: 20px } .low .aside { gap: 10px }
+  .hero.low .copy { grid-template-columns: minmax(0, 1fr) auto; align-items: center }
+  .hero.low h1 { font-size: clamp(1.7rem, 4.6vw, 2.5rem) } .hero.low .aside > p:not(.row), .hero.low .more { display: none }
+  .cut .say { font-size: 0.95rem; min-height: 0 }
+  .ready [data-net] { width: 138px; height: 44px; gap: 2px } .ready [data-net]::before { top: 9px } .ready [data-net]::after { top: 8px }
+  .net { font-size: 1rem } .rate { font-size: 0.82rem }
+}
+@media (min-width: 1600px) and (min-height: 900px) {
+  .ready [data-net] { width: 214px; height: 74px; gap: 6px; padding-left: 24px } .ready [data-net]::before { top: 24px } .ready [data-net]::after { top: 23px }
+  .net { font-size: 1.42rem } .rate { font-size: 1.12rem }
 }
 @media (prefers-reduced-motion: reduce) {
   .beat, .ride { height: 100vh; height: 100svh }
@@ -248,6 +268,4 @@ html:not(.js) .swap { position: static }
   .js .k, .js .foot-word { --t: 1 }
   *, *::before { transition: none !important; animation: none !important }
 }
-@media (max-width: 380px) {
-  .tags [data-net] { padding: 8px 8px } .tags .net { font-size: 0.86rem; gap: 5px } .tags .net::before { width: 9px; height: 9px } .tags .rate { font-size: 0.78rem }
-}
+@media (max-width: 380px) { .net { font-size: 0.86rem } .rate { font-size: 0.76rem } }

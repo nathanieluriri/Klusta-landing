@@ -17,7 +17,7 @@ const root = document.documentElement, $ = (s, e = document) => e.querySelector(
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 
-let main, beats = [], swaps = [], bars = [], switches = [], tags = [], stage = null, compile = null, vw = 0, vh = 0, pointer = null, press = false, dirty = true
+let main, beats = [], swaps = [], bars = [], switches = [], groups = [], loads = [], stage = null, compile = null, vw = 0, vh = 0, pointer = null, press = false, dirty = true
 
 function words(el) {
   let i = 0
@@ -43,12 +43,14 @@ function words(el) {
 function setup() {
   main = $('#main')
   $$('[data-words]', main).forEach(words)
-  beats = $$('.beat, .sheet', main).map((el) => ({ el, name: el.dataset.beat, ink: el.dataset.ink, room: el.dataset.room || '', copy: el.classList.contains('beat'), e: -1, x: -1 }))
+  beats = $$('.beat, .sheet', main).map((el) => ({ el, name: el.dataset.beat, ink: el.dataset.ink, room: el.dataset.room || '', copy: el.classList.contains('beat'), late: +el.dataset.late || 0, e: -1, x: -1 }))
   beats[beats.length - 1].last = true
   swaps = $$('.swap', main).map((el) => ({ el, of: el.closest('.beat'), at: el.dataset.show.split(' ').map(Number), v: -1 }))
   bars = $$('#tally i')
+  loads = $$('.load', main)
   switches = $$('[data-net]', main)
-  tags = $$('.tags [data-net]', main)
+  groups = $$('.plugs', main).map((el) => ({ el, of: el.closest('.beat'), plugs: $$('[data-net]', el) }))
+  if (root.classList.contains('flat')) flatten()
   share()
   if ($('#planner')) planner($('#planner'))
   measure()
@@ -64,6 +66,10 @@ function measure() {
   for (const b of beats) {
     const r = b.el.getBoundingClientRect()
     b.top = r.top + scrollY; b.h = r.height
+    if (groups.some((g) => g.of === b.el)) {
+      const hold = $('.hold', b.el)
+      b.floor = hold.offsetHeight - parseFloat(getComputedStyle(hold).paddingBottom) - $('.copy', hold).offsetHeight - 20
+    }
   }
   dirty = true
 }
@@ -72,7 +78,9 @@ function score(instant) {
   if (!stage) return
   const s = scores[main.dataset.page]
   const keys = compile(stage.tall ? s.tall : s.wide)
-  keys.forEach((k) => (k.y = place(k.at)))
+  let floor = 640
+  for (const k of keys) { k.y = place(k.at); k.floor = floor = beats.find((b) => b.name === k.at[0])?.floor || floor }
+  if (groups[0]) { stage.plug = groups[0].plugs[0].offsetWidth || 164; stage.gut = clamp(vw * 0.044, 20, 76) }
   for (let i = 1; i < keys.length; i++) keys[i].y = Math.max(keys[i].y, keys[i - 1].y + 1)
   stage.setKeys(keys, scrollY, instant, beats.map(({ name, top, h }) => ({ name, top, h })))
 }
@@ -89,19 +97,41 @@ function fit() {
   }
 }
 
-/* Visitors can cut a network. The ones left on carry the same stream between them. */
-const nets = [true, true, true]
+/* Visitors can pull a plug. The networks left in carry the same stream between them. */
+const nets = [true, true, true], pull = [0, 0, 0], shown = [1000, 1000, 1000]
+const tell = () => { if (stage) stage.user = nets.map((n, i) => (n ? pull[i] : 1 - pull[i])); dirty = true }
 function share() {
   const on = nets.filter(Boolean).length
   for (const s of switches) {
     const up = nets[+s.dataset.net]
     s.setAttribute('aria-checked', up)
-    $('.rate', s).textContent = up ? `${(3000 / on).toLocaleString('en-US')} kbps` : 'Off'
   }
   const say = $('#say')
-  if (say) say.textContent = on === 3 ? 'Live at 3,000 kbps. Three networks are sharing the work.' : on ? `Still live at 3,000 kbps. ${on === 2 ? 'Two networks' : 'One network'} took over the rest.` : 'Offline. Switch one back on.'
-  if (stage) stage.user = nets.map((n) => (n ? 0 : 1))
-  dirty = true
+  if (say) say.textContent = on === 3 ? 'Live at 3,000 kbps. Three networks are sharing the work.' : on ? `Still live at 3,000 kbps. ${on === 2 ? 'Two networks' : 'One network'} took over the rest.` : 'Offline. Plug one back in.'
+  for (const l of loads) {
+    $('b', l).textContent = on ? '3,000 kbps' : '0 kbps'
+    $$('i', l).forEach((i, k) => { i.style.flexGrow = nets[k] ? 1 : 0; i.classList.toggle('off', !nets[k]) })
+  }
+  if (calm.matches || !stage) count(1)
+  tell()
+}
+function count(speed) {
+  const on = nets.filter(Boolean).length
+  nets.forEach((n, i) => {
+    const to = n ? 3000 / on : 0
+    shown[i] = Math.abs(to - shown[i]) < 6 ? to : shown[i] + (to - shown[i]) * speed
+  })
+  for (const s of switches) {
+    const i = +s.dataset.net, text = nets[i] ? `${(Math.round(shown[i] / 10) * 10).toLocaleString('en-US')} kbps` : 'Unplugged', r = $('.rate', s)
+    if (r.textContent !== text) r.textContent = text
+  }
+}
+
+/* Without 3D the plugs become plain buttons beside the words. */
+function flatten() {
+  for (const g of groups) { const a = $('.aside', g.of); if (g.of.classList.contains('cut')) a.prepend(g.el); else g.el.remove() }
+  groups.forEach((g) => g.plugs.forEach((p) => p.removeAttribute('style')))
+  groups = []
 }
 
 let step = 0
@@ -122,7 +152,7 @@ function paint(y) {
     if (top <= 44 && top + b.h > 44 ) { ink = b.ink; room = b.room }
     if (top <= vh / 2 && top + b.h > vh / 2) mid = b.ink
     if (!b.copy || calm.matches) continue
-    const e = b === beats[0] ? 1 : clamp((vh * 0.62 - top) / (vh * 0.62)), x = b.last ? 0 : clamp((vh * 0.97 - (top + b.h)) / (vh * 0.34))
+    const e = b === beats[0] ? 1 : clamp((vh * (0.62 - b.late) - top) / (vh * 0.62)), x = b.last ? 0 : clamp((vh * 0.97 - (top + b.h)) / (vh * 0.34))
     if (Math.abs(e - b.e) > 0.002) { b.e = e; b.el.style.setProperty('--e', e.toFixed(3)) }
     if (Math.abs(x - b.x) > 0.002) { b.x = x; b.el.style.setProperty('--x', x.toFixed(3)) }
   }
@@ -154,7 +184,7 @@ function paint(y) {
   if (tally && now) {
     const up = stage.carry.map((c) => c > 0.5), sig = up.join()
     tally.classList.toggle('dark', mid === 'dark')
-    tally.classList.toggle('off', foot.top < vh * 0.75 || y < vh * 0.35 || (stage.tall && !away))
+    tally.classList.toggle('off', now.tags > 0.4 || foot.top < vh * 0.75 || y < vh * 0.35 || (stage.tall && !away))
     if (tally.sig !== sig) {
       tally.sig = sig
       tally.classList.toggle('down', !up.some(Boolean))
@@ -162,16 +192,18 @@ function paint(y) {
       bars.forEach((t, i) => t.classList.toggle('on', up[i]))
     }
   }
-  if (tags.length) {
-    const at = stage && stage.tagAt, v = at ? clamp(now.tags * 1.6 - 0.6) : 0
-    /* On phones the tags spread out evenly, so they never sit on each other. */
-    const wide = at && stage.tall ? tags.map((t) => t.offsetWidth) : null, gut = 14
-    const x = wide && [gut + wide[0] / 2, (gut + wide[0] + vw - gut - wide[2]) / 2, vw - gut - wide[2] / 2]
-    tags.forEach((t, i) => {
-      t.style.visibility = v > 0.02 ? 'visible' : 'hidden'
-      if (v <= 0.02) return
+  const at = stage && stage.tagAt, v = at ? clamp(now.tags * 1.6 - 0.6) : 0
+  if (groups.length && !calm.matches) count(0.16)
+  for (const g of groups) {
+    const here = v > 0.02 && beats.some((b) => b.el === g.of && b.top - y <= vh / 2 && b.top + b.h - y > vh / 2)
+    if (here && stage.tall) g.el.style.setProperty('--wide', `${Math.max(82, Math.min(106, at[1][0] - at[0][0] - 3)).toFixed(0)}px`)
+    g.plugs.forEach((t, i) => {
+      t.style.visibility = here ? 'visible' : 'hidden'
+      if (!here) return
+      const [px, py, out] = at[i]
       t.style.opacity = v.toFixed(3)
-      t.style.transform = `translate(${(x ? x[i] : at[i][0]).toFixed(1)}px,${(x ? Math.max(100, at[i][1]) : at[i][1]).toFixed(1)}px) translate(-50%,-50%)`
+      t.style.setProperty('--out', out.toFixed(3))
+      t.style.transform = stage.tall ? `translate(${px.toFixed(1)}px,${py.toFixed(1)}px) translate(-50%,-100%) rotate(${(out * (i - 1 || 1) * 4).toFixed(2)}deg)` : `translate(${px.toFixed(1)}px,${py.toFixed(1)}px) translate(-100%,-50%) rotate(${(out * -7).toFixed(2)}deg)`
     })
   }
 }
@@ -179,7 +211,7 @@ function paint(y) {
 /* With reduced motion each section shows one still picture. */
 const rest = (y) => {
   const b = beats.find((q) => q.top <= y + vh / 2 && q.top + q.h > y + vh / 2) || beats[beats.length - 1]
-  return place([b.name, b.name === 'join' ? 0.8 : 0.5])
+  return place([b.name, { join: 0.75, drop: 0.8 }[b.name] || 0.5])
 }
 
 let last = 0
@@ -190,7 +222,7 @@ function loop(now) {
   last = now
   const y = scrollY
   if (stage) {
-    if (!calm.matches) { stage.frame(ms / 1000, y, pointer, press); watch(ms) }
+    if (!calm.matches) { watch(ms); stage.frame(ms / 1000, y, pointer, press) }
     else if (dirty || y !== loop.y) stage.frame(0.016, rest(y), null, false)
   }
   if (dirty || y !== loop.y || !calm.matches) paint(y)
@@ -233,7 +265,11 @@ async function go(url, push) {
 
 addEventListener('click', (e) => {
   const w = e.target.closest('[data-net]')
-  if (w) { nets[+w.dataset.net] = !nets[+w.dataset.net]; share(); return }
+  if (w) {
+    touched = true
+    if (grab.done) { grab.done = false; return }
+    nets[+w.dataset.net] = !nets[+w.dataset.net]; share(); return
+  }
   const m = e.target.closest('#menu')
   if (m) {
     const on = root.classList.toggle('open')
@@ -254,6 +290,39 @@ addEventListener('click', (e) => {
 addEventListener('popstate', () => { if (stage) go(location.href, false) })
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && root.classList.contains('open')) $('#menu').click() })
 addEventListener('resize', fit)
+
+/* A mouse can also drag a plug out of the strip, or push it back in. */
+let touched = false
+const grab = { i: -1, x: 0, done: false }
+addEventListener('pointerover', (e) => {
+  if (e.pointerType !== 'mouse' || grab.i >= 0) return
+  const w = e.target.closest?.('.plugs [data-net]')
+  pull.forEach((_, i) => { pull[i] = w && +w.dataset.net === i ? 0.09 : 0 })
+  tell()
+})
+addEventListener('pointerdown', (e) => {
+  const w = e.target.closest?.('.plugs [data-net]')
+  grab.done = false
+  if (!w || e.pointerType !== 'mouse' || !stage || stage.tall) return
+  grab.i = +w.dataset.net; grab.x = e.clientX; w.setPointerCapture(e.pointerId)
+})
+addEventListener('pointermove', (e) => {
+  if (grab.i < 0) return
+  const d = (e.clientX - grab.x) * (nets[grab.i] ? -1 : 1)
+  pull[grab.i] = clamp(d / 110, 0, 0.95); tell()
+}, { passive: true })
+addEventListener('pointerup', () => {
+  if (grab.i < 0) return
+  const i = grab.i, far = pull[i] > 0.4
+  grab.i = -1; grab.done = pull[i] > 0.12; pull[i] = 0
+  if (far) { nets[i] = !nets[i]; share() } else tell()
+})
+addEventListener('pointercancel', () => { if (grab.i >= 0) { pull[grab.i] = 0; grab.i = -1; tell() } })
+/* One small tug on the first plug shows that it moves. */
+function hint() {
+  if (calm.matches || scrollY > vh * 0.2 || !groups.length) return
+  ;[0, 520].forEach((t) => { setTimeout(() => { if (!touched && !pull[0]) { pull[0] = 0.2; tell() } }, t); setTimeout(() => { if (!touched && grab.i < 0) { pull[0] = 0; tell() } }, t + 260) })
+}
 addEventListener('pointermove', (e) => { pointer = [(e.clientX / vw) * 2 - 1, 1 - (e.clientY / vh) * 2] }, { passive: true })
 addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') press = true }, { passive: true })
 for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => { press = false }, { passive: true })
@@ -282,10 +351,10 @@ async function start() {
     s.onready = () => { dirty = true }
     share()
     measure()
-    score(true)
-    s.open()
     root.classList.add('ready')
+    measure(); score(true); s.open()
     weave()
+    setTimeout(hint, 3400)
     if ('ResizeObserver' in window) {
       let tall = main.offsetHeight
       new ResizeObserver(() => { if (Math.abs(main.offsetHeight - tall) > 2) { tall = main.offsetHeight; measure(); score(true) } }).observe(document.body)
@@ -293,6 +362,7 @@ async function start() {
     setTimeout(warm, 1500)
   } catch (err) {
     root.classList.add('flat')
+    flatten()
     console.warn('Showing the page without 3D.', err)
   }
 }

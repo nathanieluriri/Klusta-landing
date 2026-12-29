@@ -42,6 +42,7 @@ main { transition: opacity 0.28s }
 
 .beat { position: relative; height: calc(var(--h) * 1vh); height: calc(var(--h) * 1svh) }
 .beat[data-ink=dark] { color: var(--deep) }
+html:not(.ready) .beat[data-ink=dark] { color: var(--chalk) }
 .hold { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; align-items: center; padding: 96px var(--gut) 64px }
 .copy { width: min(44vw, 720px); display: grid; gap: clamp(16px, 1.6vw, 26px); justify-items: start }
 .copy > p { max-width: 33ch }
@@ -53,6 +54,7 @@ main { transition: opacity 0.28s }
 .hero.low p { max-width: none }
 .high .hold { align-items: flex-start; padding-top: clamp(110px, 17vh, 190px) }
 .high .copy { width: min(66vw, 1020px) }
+.hero:not(.low, .high) .copy { width: min(56vw, 900px) }
 .side .copy { width: min(46vw, 760px) }
 .beat .fine, .fine { font-size: 0.95rem; line-height: 1.45; max-width: 52ch; opacity: 0.86 }
 .more { font-weight: 620; text-decoration: none; padding: 10px 0; background: linear-gradient(currentColor, currentColor) 0 88% / 100% 2px no-repeat; transition: background-size 0.35s }
@@ -99,7 +101,6 @@ html:not(.js) .swap { position: static }
 .sum { font: 700 clamp(1.5rem, 2.4vw, 2.2rem)/1.05 var(--display); font-stretch: 90%; padding-top: 8px }
 .sum b { font-size: 2.7em; letter-spacing: -0.03em; color: var(--indigo) }
 #weave { width: 100%; height: auto; display: block }
-#weave path { fill: none; stroke-linecap: round }
 
 .todo { width: min(620px, 100%); display: grid; gap: 12px }
 .todo div { border: 2px dashed #ffb3e6b0; border-radius: 18px; padding: 16px 20px; display: grid; gap: 2px; background: #1a119966 }
@@ -122,7 +123,7 @@ html:not(.js) .swap { position: static }
   .wide-only { display: none } .tall-only { display: inline }
   .beat { height: calc(var(--ht) * 1vh); height: calc(var(--ht) * 1svh) }
   .hold, .high .hold { align-items: flex-end; padding: 90px var(--gut) max(44px, 7svh) }
-  .copy, .low .copy, .high .copy { width: 100%; gap: 14px }
+  .copy, .low .copy, .high .copy, .hero:not(.low, .high) .copy { width: 100%; gap: 14px }
   .low .copy { display: grid; grid-template-columns: minmax(0, 1fr); padding-right: 0 }
   .low h1, .low h2 { grid-row: auto }
   .high:not(.side) .hold { align-items: flex-start; padding-top: 118px }

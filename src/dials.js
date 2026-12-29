@@ -5,6 +5,8 @@ export function dials(form, svg) {
   const lines = []
   for (let i = 0; i < 80; i++) {
     const p = document.createElementNS(NS, 'path')
+    p.setAttribute('fill', 'none')
+    p.setAttribute('stroke-linecap', 'round')
     p.setAttribute('stroke', i < 40 ? '#ff5b1f' : i % 2 ? '#f58ad2' : '#ff9fdc')
     svg.append(p); lines.push(p)
   }
@@ -19,8 +21,7 @@ export function dials(form, svg) {
     const rest = slots.filter((s) => !five.has(s)), mine = [...five].sort((p, q) => p - q)
     lines.forEach((p, i) => {
       const first = i < 40, k = first ? i : i - 40, on = k < (first ? na : nb)
-      p.style.display = on ? '' : 'none'
-      if (!on) return
+      if (!on) { p.setAttribute('d', ''); return }
       const m = first ? na : nb, c = first ? 78 : 342, g = Math.min(gap, 130 / m)
       const from = c + (k - (m - 1) / 2) * g, to = y0 + (first ? mine[k] : rest[k]) * gap
       p.setAttribute('stroke-width', w.toFixed(2))

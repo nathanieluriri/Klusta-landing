@@ -8,8 +8,8 @@ export const REST = {
   shape: 'eq', cam: [0, 0, 14], look: [0, 0, 0], shift: [0, 0], fov: 35, roll: 0, span: 0, spin: [0, 0, 0], move: [0, 0, 0],
   sky0: '#2a1fd0', sky1: '#1a1199', glow: '#4a35ff', glowAt: [0.5, 0.5, 0.6],
   a: '#ff5b1f', b: '#ffb3e6', dull: '#5b54b0', spark: '#ffffff', deep: '#140b66',
-  litA: 1, litB: 1, flow: 0.12, freq: 3, pulse: 0.9, stall: 0, sway: 1, swirl: 0.8, whirl: 0, r: 0.046, fog: [16, 70], curtain: 0, signs: 0, clear: [-0.2, -0.2], par: 0.55,
-  box: HIDE, tv: HIDE, ph1: HIDE, ph2: HIDE,
+  litA: 1, litB: 1, flow: 0.12, freq: 3, pulse: 0.9, stall: 0, sway: 1, swirl: 0.8, whirl: 0, r: 0.046, fog: [16, 70], curtain: 0, signs: 0, clear: [-0.2, -0.2], hush: 0, par: 0.55,
+  box: HIDE, tv: HIDE, ph1: HIDE, ph2: HIDE, ph3: HIDE,
 }
 
 const COLOURS = new Set(['sky0', 'sky1', 'glow', 'a', 'b', 'dull', 'spark', 'deep'])
@@ -27,7 +27,7 @@ export function compile(keys) {
   let last = REST
   return keys.map((k) => {
     const full = { ...last, lin: false, ...k }
-    for (const p of ['box', 'tv', 'ph1', 'ph2']) if (k[p]) full[p] = { ...last[p], ...k[p] }
+    for (const p of ['box', 'tv', 'ph1', 'ph2', 'ph3']) if (k[p]) full[p] = { ...last[p], ...k[p] }
     last = full
     const out = { ...full }
     for (const c of COLOURS) out[c] = hex(full[c])
@@ -73,10 +73,21 @@ export class Stage {
   /* Phones and the TV are only built on pages that show them. */
   need(name) {
     if (this.props[name]) return this.props[name]
-    const o = name === 'tv' ? tv() : phone(name === 'ph1' ? 'monitor' : 'combine')
+    const o = name === 'tv' ? tv() : phone({ ph1: 'monitor', ph2: 'combine', ph3: 'film' }[name])
     this.props[name] = o
     this.world.add(o)
     return o
+  }
+
+  warm() {
+    const next = ['tv', 'ph1', 'ph2', 'ph3'].find((n) => !this.props[n] && this.keys.some((k) => k[n].s > 0))
+    if (!next) return false
+    const o = this.need(next)
+    o.userData.ui.draw(0)
+    this.renderer.initTexture(o.userData.ui.t)
+    this.renderer.compile(o, this.cam, this.scene)
+    o.visible = false
+    return true
   }
 
   size(w, h, dpr) {
@@ -149,10 +160,11 @@ export class Stage {
     u.uSway.value = s.sway * live; u.uSwirl.value = s.swirl; u.uSpin.value = this.whirl % (Math.PI * 2)
     u.uKick.value = Math.min(0.55, Math.abs(this.vel) * 0.16) * live * s.sway
     u.uR.value = s.r; u.uFog0.value = s.fog[0]; u.uFog1.value = s.fog[1]
-    u.uCurtain.value = s.curtain; u.uClear.value.set(...s.clear); u.uTop.value = 130 / this.h
+    u.uCurtain.value = s.curtain; u.uClear.value.set(...s.clear); u.uTop.value = 130 / this.h; u.uHush.value = s.hush
     this.strands.curtain.visible = s.curtain > 0.01
 
     if (pointer) this.aim.set(pointer[0], pointer[1])
+    else this.aim.set(Math.sin(this.t * 0.42) * 0.55, Math.cos(this.t * 0.31) * 0.45)
     const soft = 1 - Math.exp(-dt * 5)
     const mx = (this.aim.x - this.ptr.x) * soft, my = (this.aim.y - this.ptr.y) * soft
     this.ptr.x += mx; this.ptr.y += my
@@ -183,7 +195,7 @@ export class Stage {
     u.uAspect.value = aspect
     u.uPx.value = (2 * Math.tan((s.fov * Math.PI) / 360)) / (this.h * this.dpr)
 
-    for (const name of ['box', 'tv', 'ph1', 'ph2']) {
+    for (const name of ['box', 'tv', 'ph1', 'ph2', 'ph3']) {
       const q = s[name]
       if (q.s < 0.004) { if (this.props[name]) this.props[name].visible = false; continue }
       const o = this.need(name)
@@ -192,7 +204,7 @@ export class Stage {
       o.position.set(q.p[0], q.p[1] + Math.sin(this.t * 0.9 + q.p[0]) * 0.04 * bob, q.p[2])
       o.rotation.set(q.r[0] + Math.sin(this.t * 0.7) * 0.012 * bob, q.r[1] + Math.sin(this.t * 0.5 + 1) * 0.02 * bob, q.r[2])
       o.scale.setScalar(q.s)
-      if (o.userData.ui && (!this.still || !o.userData.drawn) && (this.t - (o.userData.last ?? -1) > 0.032)) {
+      if (o.userData.ui && (!this.still || !o.userData.drawn) && (this.t - (o.userData.last ?? -1) > (this.w < 860 ? 0.062 : 0.031))) {
         o.userData.ui.draw(this.still ? 2 : this.t); o.userData.last = this.t; o.userData.drawn = true
       }
     }

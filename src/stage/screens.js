@@ -1,16 +1,19 @@
-import { CanvasTexture, SRGBColorSpace } from 'three'
+import { CanvasTexture, LinearFilter, SRGBColorSpace } from 'three'
 
 const INDIGO = '#1f16b8', DEEP = '#0d0847', PINK = '#ffb3e6', TANGERINE = '#ff5b1f', CHALK = '#f6f1ff'
 const FACE = '"Anybody Variable", sans-serif'
 const TAU = Math.PI * 2
 
 function canvas(w, h) {
+  const small = innerWidth < 860, k = small ? 0.64 : 1
   const c = document.createElement('canvas')
-  c.width = w; c.height = h
+  c.width = Math.round(w * k); c.height = Math.round(h * k)
   const t = new CanvasTexture(c)
   t.colorSpace = SRGBColorSpace
   t.anisotropy = 4
-  return { c, x: c.getContext('2d'), t }
+  if (small) { t.generateMipmaps = false; t.minFilter = LinearFilter }
+  const x = c.getContext('2d')
+  return { c, x, t, frame: (z = 1, dx = 0, dy = 0) => x.setTransform(k * z, 0, 0, k * z, k * dx, k * dy) }
 }
 const text = (x, s, px, py, size, color, weight = 600, align = 'left') => {
   x.font = `${weight} ${size}px ${FACE}`
@@ -31,6 +34,7 @@ function status(x, ink) {
 export function monitor() {
   const s = canvas(780, 1690), { x } = s
   s.draw = (t) => {
+    s.frame()
     x.fillStyle = INDIGO; x.fillRect(0, 0, 780, 1690)
     status(x, CHALK)
     text(x, 'Klusta Monitor', 56, 190, 44, CHALK, 650)
@@ -63,6 +67,7 @@ export function monitor() {
 export function combine() {
   const s = canvas(780, 1690), { x } = s
   s.draw = (t, on = 1) => {
+    s.frame()
     x.fillStyle = PINK; x.fillRect(0, 0, 780, 1690)
     status(x, INDIGO)
     text(x, 'Klusta Combine', 56, 190, 44, INDIGO, 650)
@@ -91,8 +96,8 @@ export function combine() {
     x.globalAlpha = 1
     box(x, 40, 1090, 700, 300, 64, CHALK)
     text(x, 'Joined', 84, 1170, 40, '#5a3fae', 500)
-    text(x, 'About ' + Math.round(5 + 15 * on), 84, 1312, 130, INDIGO, 700)
-    text(x, 'Mbps', 694, 1312, 40, INDIGO, 500, 'right')
+    text(x, 'About ' + Math.round(5 + 15 * on), 84, 1322, 122, INDIGO, 700)
+    text(x, 'Mbps', 694, 1170, 40, INDIGO, 500, 'right')
     box(x, 40, 1440, 700, 150, 75, INDIGO)
     text(x, 'Networks combined', 390, 1530, 42, CHALK, 650, 'center')
     s.t.needsUpdate = true
@@ -101,8 +106,8 @@ export function combine() {
 }
 
 /* A small film made of flat shapes: a bus going home at sunset. */
-export function film() {
-  const s = canvas(1024, 576), { x } = s
+export function film(upright) {
+  const s = canvas(upright ? 390 : 1024, upright ? 845 : 576), { x } = s
   const palm = (px, py, k, sway) => {
     x.strokeStyle = x.fillStyle = '#2a0f4f'; x.lineWidth = 9 * k; x.lineCap = 'round'
     x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + 14 * k, py - 90 * k, px + 6 * k + sway, py - 170 * k); x.stroke()
@@ -113,6 +118,12 @@ export function film() {
     }
   }
   s.draw = (t) => {
+    s.frame()
+    if (upright) {
+      x.fillStyle = DEEP; x.fillRect(0, 0, 390, 845)
+      x.fillStyle = '#5b2bd0'; x.fillRect(0, 0, 390, 220)
+      s.frame(0.86, -250, 170)
+    }
     const g = x.createLinearGradient(0, 0, 0, 470)
     g.addColorStop(0, '#5b2bd0'); g.addColorStop(0.5, '#ff6fae'); g.addColorStop(1, '#ffb13d')
     x.fillStyle = g; x.fillRect(0, 0, 1024, 576)
@@ -128,6 +139,13 @@ export function film() {
     box(x, bx + 260, by + 16, 30, 40, 8, '#3a1470')
     for (const w of [62, 238]) { x.fillStyle = '#160529'; x.beginPath(); x.arc(bx + w, by + 112, 27, 0, TAU); x.fill(); x.fillStyle = '#ffd9c9'; x.beginPath(); x.arc(bx + w, by + 112, 11, 0, TAU); x.fill() }
     x.globalAlpha = 0.3; x.fillStyle = '#fff3c9'; x.beginPath(); x.moveTo(bx + 298, by + 74); x.lineTo(bx + 560, by + 40); x.lineTo(bx + 560, by + 132); x.fill(); x.globalAlpha = 1
+    if (upright) {
+      s.frame()
+      x.fillStyle = DEEP; x.fillRect(0, 655, 390, 190)
+      text(x, 'Playing on this phone', 28, 712, 23, CHALK, 600)
+      box(x, 28, 738, 334, 8, 4, '#4a43b8'); box(x, 28, 738, 120 + ((t * 6) % 200), 8, 4, TANGERINE)
+      box(x, 178, 772, 12, 38, 4, CHALK); box(x, 202, 772, 12, 38, 4, CHALK)
+    }
     s.t.needsUpdate = true
   }
   return s

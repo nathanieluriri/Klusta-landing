@@ -72,7 +72,6 @@ function score(instant) {
   const keys = compile(stage.tall ? s.tall : s.wide)
   keys.forEach((k) => (k.y = place(k.at)))
   for (let i = 1; i < keys.length; i++) keys[i].y = Math.max(keys[i].y, keys[i - 1].y + 1)
-  if (calm.matches) for (const k of keys) k.y = Math.round(k.y)
   stage.setKeys(keys, scrollY, instant)
 }
 
@@ -101,7 +100,7 @@ function paint(y) {
   let ink = 'light', mid = 'light'
   for (const b of beats) {
     const top = b.top - y
-    if (top <= 44 && top + b.h > 44) ink = b.ink
+    if (top <= 44 && top + b.h > 44 && (stage || !b.copy)) ink = b.ink
     if (top <= vh / 2 && top + b.h > vh / 2) mid = b.ink
     if (!b.copy || calm.matches) continue
     const e = b === beats[0] ? 1 : clamp((vh * 0.62 - top) / (vh * 0.62)), x = clamp((vh * 0.62 - (top + b.h)) / (vh * 0.42))
@@ -122,8 +121,8 @@ function paint(y) {
   }
   const meter = $('#meter')
   if (meter) {
-    const s = stage && stage.now, n = s ? Math.round(s.litA * 5 + s.litB * 15) : 20
-    meter.classList.toggle('dark', mid === 'dark')
+    const s = stage && stage.now, n = s ? Math.round(clamp((s.litA - 0.2) / 0.6) * 5 + clamp((s.litB - 0.2) / 0.6) * 15) : 20
+    meter.classList.toggle('dark', !!stage && mid === 'dark')
     meter.classList.toggle('off', foot.top < vh * 0.75)
     if (meter.n !== n) {
       meter.n = n
@@ -132,6 +131,12 @@ function paint(y) {
       ticks.forEach((t, i) => t.classList.toggle('on', (i % 4 === 2 ? a : bb) > 0.5))
     }
   }
+}
+
+/* With reduced motion each section shows one still picture. */
+const rest = (y) => {
+  const b = beats.find((q) => q.top <= y + vh / 2 && q.top + q.h > y + vh / 2) || beats[beats.length - 1]
+  return place([b.name, 0.5])
 }
 
 let last = 0
@@ -143,7 +148,7 @@ function loop(now) {
   const y = scrollY
   if (stage) {
     if (!calm.matches) { stage.frame(ms / 1000, y, pointer, press); watch(ms) }
-    else if (dirty || y !== loop.y) { stage.frame(0.016, y, null, false) }
+    else if (dirty || y !== loop.y) stage.frame(0.016, rest(y), null, false)
   }
   if (dirty || y !== loop.y || !calm.matches) paint(y)
   loop.y = y
@@ -165,6 +170,7 @@ async function go(url, push) {
     scrollTo(0, push ? 0 : (history.state && history.state.y) || 0)
     setup()
     score(false)
+    setTimeout(warm, 1600)
     root.classList.remove('leaving')
     $('#main').focus({ preventScroll: true })
   } catch { location.href = url }
@@ -196,6 +202,11 @@ addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') press = 
 for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => { press = false }, { passive: true })
 calm.addEventListener?.('change', () => location.reload())
 
+/* Build the next props while nobody is waiting for them. */
+function warm() {
+  if (stage && stage.warm()) setTimeout(warm, 220)
+}
+
 async function start() {
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
   if (history.state && history.state.y) scrollTo(0, history.state.y)
@@ -215,6 +226,11 @@ async function start() {
     score(true)
     s.open()
     root.classList.add('ready')
+    if ('ResizeObserver' in window) {
+      let tall = main.offsetHeight
+      new ResizeObserver(() => { if (Math.abs(main.offsetHeight - tall) > 2) { tall = main.offsetHeight; measure(); score(true) } }).observe(document.body)
+    }
+    setTimeout(warm, 1500)
   } catch (err) {
     root.classList.add('flat')
     console.warn('Showing the page without 3D.', err)

@@ -98,7 +98,7 @@ export function phone(kind) {
   const slab = new ExtrudeGeometry(outline(W + 0.06, H + 0.06, 0.25), { depth: 0.14, bevelSize: 0.045, bevelThickness: 0.045, bevelSegments: 4, curveSegments: 12 })
   slab.translate(0, 0, -0.07)
   const body = new Mesh(slab, mat(0x2a1fa0, 0.25, 0.3))
-  const ui = kind === 'monitor' ? monitor() : combine()
+  const ui = { monitor, combine, film: () => film(true) }[kind]()
   const glass = new Mesh(roundRect(W, H, 0.22), new MeshBasicMaterial({ map: ui.t, toneMapped: false }))
   glass.position.z = 0.1175
   const face = new Mesh(roundRect(W + 0.06, H + 0.06, 0.25), new MeshBasicMaterial({ color: 0x080330 }))

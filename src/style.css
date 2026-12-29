@@ -44,7 +44,7 @@ main { transition: opacity 0.28s }
 /* In headlines the K of Klusta is the woven one. The letter itself stays in the text. */
 .k { display: inline-block; height: 0.785em; width: 0.633em; vertical-align: baseline; margin: 0 0.012em 0 0.02em }
 .k-letter { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
-.js .k, .js .foot-word { --t: clamp(0, var(--e, 0) * 2.6 - 0.75, 1) }
+.js .k, .js .foot-word { --t: clamp(0, var(--e, 0) * 3.4 - 0.16, 1) }
 .js .k .k-one, .js .foot-word .k-one { clip-path: inset(calc((1 - var(--t)) * 100%) 0 0 0) }
 .js .k .k-two, .js .foot-word .k-two { clip-path: inset(0 0 calc((1 - var(--t)) * 100%) 0) }
 .js .k .k-one-deep, .js .k .k-two-deep, .js .foot-word .k-one-deep, .js .foot-word .k-two-deep { opacity: calc((var(--t) - 0.8) * 5) }

@@ -1,12 +1,15 @@
 import {
-  BoxGeometry, CanvasTexture, CapsuleGeometry, CircleGeometry, Color, CylinderGeometry, ExtrudeGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial,
-  PlaneGeometry, PMREMGenerator, Quaternion, Scene, Shape, ShapeGeometry, SRGBColorSpace, TorusGeometry, Vector3,
+  BoxGeometry, CanvasTexture, CapsuleGeometry, CircleGeometry, Color, ExtrudeGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial,
+  PlaneGeometry, PMREMGenerator, RingGeometry, Scene, ShaderMaterial, Shape, ShapeGeometry, SRGBColorSpace, TorusGeometry, Vector2,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { combine, film, monitor } from './screens.js'
+import { SHOTS, footage, shot, sign } from './screens.js'
+import { PIC } from './shapes.js'
 import print from '../../brand/print.svg?raw'
+import mark from '../../brand/k-small.svg?raw'
 
-const CHALK = 0xfff8f4, DEEP = 0x140b66, INDIGO = 0x1f16b8, PINK = 0xffb3e6, TANGERINE = 0xff5b1f
+const PAPER = 0xf5f8fd, NAVY = 0x101e37, BLUE = 0x134cc7
+const TINTS = [0x64adff, 0x134cc7, 0x65dfc0]
 
 export function studio(renderer) {
   const s = new Scene()
@@ -14,12 +17,12 @@ export function studio(renderer) {
     const m = new Mesh(new PlaneGeometry(w, h), new MeshBasicMaterial({ color: new Color(color).multiplyScalar(power), side: 2 }))
     m.position.set(...at); m.lookAt(0, 0, 0); s.add(m)
   }
-  s.background = new Color(0xa79fe0)
-  card(0xfff6f0, 9, 12, 7, [-3, 9, 5])
-  card(0xffd9f2, 4, 4, 9, [10, 3, 3])
-  card(0xff8a5c, 3, 4, 7, [-10, 1, -2])
-  card(0x5a4bff, 3, 14, 5, [0, -2, -10])
-  card(0x3a2f9a, 1, 20, 20, [0, -8, 0])
+  s.background = new Color(0x9fb4d6)
+  card(0xffffff, 9, 12, 7, [-3, 9, 5])
+  card(0xd6fff2, 4, 4, 9, [10, 3, 3])
+  card(0x80c1ff, 3, 4, 7, [-10, 1, -2])
+  card(0x2a66e6, 3, 14, 5, [0, -2, -10])
+  card(0x20395b, 1, 20, 20, [0, -8, 0])
   card(0xffffff, 2.6, 10, 5, [2, 2, 11])
   const g = new PMREMGenerator(renderer), t = g.fromScene(s, 0.03).texture
   g.dispose()
@@ -56,110 +59,237 @@ function badge(D) {
   return m
 }
 
-/* Concept device: a small box with twenty ribs, five of them orange. */
+/* Concept device: a small box with one rib and one lamp for every line. */
 export function device() {
   const g = new Group(), W = 3.5, D = 2.5
-  const shell = new Mesh(new RoundedBoxGeometry(W, 0.86, D, 6, 0.3), mat(CHALK, 0.38))
-  const foot = new Mesh(new RoundedBoxGeometry(W * 0.93, 0.3, D * 0.92, 4, 0.12), mat(DEEP, 0.5))
+  const shell = new Mesh(new RoundedBoxGeometry(W, 0.86, D, 6, 0.3), mat(PAPER, 0.38))
+  const foot = new Mesh(new RoundedBoxGeometry(W * 0.93, 0.3, D * 0.92, 4, 0.12), mat(NAVY, 0.5))
   foot.position.y = -0.46
   g.add(shell, foot)
 
-  const rib = new InstancedMesh(new CapsuleGeometry(0.036, W - 0.78, 4, 10).rotateZ(Math.PI / 2), mat(0xffffff, 0.35), 20)
+  const rib = new InstancedMesh(new CapsuleGeometry(0.036, W - 0.78, 4, 10).rotateZ(Math.PI / 2), mat(0xffffff, 0.35), 21)
   const m = new Matrix4()
-  for (let i = 0; i < 20; i++) {
-    rib.setMatrixAt(i, m.makeTranslation(0, 0.43, (i - 9.5) * 0.098))
-    rib.setColorAt(i, new Color(i % 4 === 2 ? TANGERINE : PINK))
+  for (let i = 0; i < 21; i++) {
+    rib.setMatrixAt(i, m.makeTranslation(0, 0.43, (i - 10) * 0.094))
+    rib.setColorAt(i, new Color(TINTS[i % 3]))
   }
   g.add(rib)
 
-  const lamps = new InstancedMesh(new CircleGeometry(0.026, 14), new MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), 20)
-  for (let i = 0; i < 20; i++) lamps.setMatrixAt(i, m.makeTranslation(-0.95 + i * 0.1, -0.12, D / 2 + 0.002))
-  const strip = new Mesh(roundRect(2.16, 0.16, 0.08), mat(DEEP, 0.25))
+  const lamps = new InstancedMesh(new CircleGeometry(0.026, 14), new MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), 21)
+  for (let i = 0; i < 21; i++) lamps.setMatrixAt(i, m.makeTranslation(-0.95 + i * 0.1, -0.12, D / 2 + 0.002))
+  const strip = new Mesh(roundRect(2.16, 0.16, 0.08), mat(NAVY, 0.25))
   strip.position.set(0, -0.12, D / 2 + 0.001)
   lamps.position.z = 0.002
   g.add(strip, lamps)
-  const on = [new Color(TANGERINE), new Color(PINK)], off = new Color(0x2a2280), c = new Color()
-  g.userData.lamps = (litA, litB, t) => {
-    for (let i = 0; i < 20; i++) {
-      const five = i % 4 === 2, lit = five ? litA : litB
-      c.copy(off).lerp(on[five ? 0 : 1], lit * (0.72 + 0.28 * Math.sin(t * 5 - i * 0.55)))
+  const on = [new Color(0x80c1ff), new Color(0xf2f6fc), new Color(0x82ebcd)], off = new Color(0x31456a), c = new Color()
+  g.userData.lamps = (lit, t) => {
+    for (let i = 0; i < 21; i++) {
+      c.copy(off).lerp(on[i % 3], lit[i % 3] * (0.72 + 0.28 * Math.sin(t * 5 - i * 0.55)))
       lamps.setColorAt(i, c)
     }
     lamps.instanceColor.needsUpdate = true
   }
-  g.userData.lamps(1, 1, 0)
+  g.userData.lamps([1, 1, 1], 0)
 
   g.add(badge(D))
 
   const port = (x, z, r) => {
-    const ring = new Mesh(new TorusGeometry(r, 0.03, 8, 28), mat(DEEP, 0.3))
+    const ring = new Mesh(new TorusGeometry(r, 0.03, 8, 28), mat(BLUE, 0.3))
     ring.rotation.y = Math.PI / 2; ring.position.set(x, 0, z)
-    const hole = new Mesh(new CircleGeometry(r, 24), new MeshBasicMaterial({ color: 0x070326 }))
+    const hole = new Mesh(new CircleGeometry(r, 24), new MeshBasicMaterial({ color: 0x060d1b }))
     hole.rotation.y = x < 0 ? -Math.PI / 2 : Math.PI / 2; hole.position.set(x * 1.0005, 0, z)
     g.add(ring, hole)
   }
-  port(-W / 2, -0.42, 0.22); port(-W / 2, 0.38, 0.3)
-  const slot = new Mesh(roundRect(1.72, 0.2, 0.1), new MeshBasicMaterial({ color: 0x070326 }))
+  for (const z of [-0.68, 0, 0.68]) port(-W / 2, z, 0.25)
+  const slot = new Mesh(roundRect(1.72, 0.2, 0.1), new MeshBasicMaterial({ color: 0x060d1b }))
   slot.rotation.y = Math.PI / 2; slot.position.x = W / 2 + 0.002
   g.add(slot)
   return g
 }
 
-export function phone(kind) {
-  const g = new Group(), W = 2, H = 4.2
+const screen = (name, w) => {
+  const { t, ready } = shot(name), h = w / SHOTS[name][1]
+  const m = new Mesh(roundRect(w, h, 0.05), new MeshBasicMaterial({ map: t, toneMapped: false }))
+  return { m, h, ui: { t, ready } }
+}
+
+export function phone() {
+  const g = new Group(), W = 2, H = 4.2, { m, h, ui } = screen('phone', W - 0.1)
   const slab = new ExtrudeGeometry(outline(W + 0.06, H + 0.06, 0.25), { depth: 0.14, bevelSize: 0.045, bevelThickness: 0.045, bevelSegments: 4, curveSegments: 12 })
   slab.translate(0, 0, -0.07)
-  const body = new Mesh(slab, mat(0x2a1fa0, 0.25, 0.3))
-  const ui = { monitor, combine, film: () => film(true) }[kind]()
-  const glass = new Mesh(roundRect(W, H, 0.22), new MeshBasicMaterial({ map: ui.t, toneMapped: false }))
-  glass.position.z = 0.1175
-  const face = new Mesh(roundRect(W + 0.06, H + 0.06, 0.25), new MeshBasicMaterial({ color: 0x080330 }))
+  const face = new Mesh(roundRect(W + 0.06, H + 0.06, 0.25), new MeshBasicMaterial({ color: 0x0f1318, toneMapped: false }))
   face.position.z = 0.116
-  const key = new Mesh(new BoxGeometry(0.03, 0.5, 0.08), mat(TANGERINE, 0.4))
+  m.position.set(0, H / 2 - h / 2 - 0.3, 0.1175)
+  const notch = new Mesh(roundRect(0.5, 0.12, 0.06), new MeshBasicMaterial({ color: 0x000000 }))
+  notch.position.set(0, H / 2 - 0.16, 0.118)
+  const key = new Mesh(new BoxGeometry(0.03, 0.5, 0.08), mat(0x65dfc0, 0.4))
   key.position.set(W / 2 + 0.075, 0.7, 0)
-  g.add(body, face, glass, key)
+  g.add(new Mesh(slab, mat(0x20395b, 0.25, 0.3)), face, m, notch, key)
   g.userData.ui = ui
   return g
 }
 
-export function tv() {
-  const g = new Group(), W = 5, H = W * 0.5625
-  const body = new Mesh(new RoundedBoxGeometry(W + 0.16, H + 0.16, 0.16, 4, 0.07), mat(0x0a0530, 0.35, 0.2))
-  const ui = film()
-  const glass = new Mesh(roundRect(W, H, 0.06), new MeshBasicMaterial({ map: ui.t, toneMapped: false }))
-  glass.position.z = 0.083
-  g.add(body, glass)
-  for (const x of [-1.5, 1.5]) {
-    const leg = new Mesh(new CylinderGeometry(0.03, 0.045, 0.5, 10), mat(0x0a0530, 0.4))
-    leg.position.set(x, -H / 2 - 0.3, 0); leg.rotation.z = x < 0 ? -0.3 : 0.3
-    g.add(leg)
+export function laptop() {
+  const g = new Group(), W = 4.6, { m, h, ui } = screen('studio', W - 0.2), H = h + 0.2, metal = mat(0xc9d6ea, 0.34, 0.25)
+  const lid = new Group()
+  const back = new Mesh(new RoundedBoxGeometry(W, H, 0.09, 4, 0.04), metal)
+  const bezel = new Mesh(roundRect(W - 0.04, H - 0.04, 0.09), new MeshBasicMaterial({ color: 0x0b1220 }))
+  bezel.position.z = 0.046; m.position.z = 0.048
+  lid.add(back, bezel, m)
+  lid.position.set(0, H / 2 + 0.03, -0.42); lid.rotation.x = -0.24
+  const deck = new Mesh(new RoundedBoxGeometry(W, 0.12, 3, 4, 0.05), metal)
+  deck.position.z = 1.45
+  const keys = new Mesh(roundRect(W - 0.6, 1.25, 0.08), mat(0x20324c, 0.6))
+  keys.rotation.x = -Math.PI / 2; keys.position.set(0, 0.0615, 0.95)
+  const pad = new Mesh(roundRect(1.5, 0.85, 0.08), mat(0xb4c4de, 0.4))
+  pad.rotation.x = -Math.PI / 2; pad.position.set(0, 0.0615, 2.25)
+  const all = new Group()
+  all.add(lid, deck, keys, pad); all.position.y = -H / 2
+  g.add(all)
+  g.userData.ui = ui
+  return g
+}
+
+export function display() {
+  const g = new Group(), W = 4.5, { m, h, ui } = screen('monitor', W - 0.16), H = h + 0.16
+  const body = new Mesh(new RoundedBoxGeometry(W, H, 0.16, 4, 0.07), mat(0x20395b, 0.35, 0.2))
+  m.position.z = 0.082
+  const neck = new Mesh(new BoxGeometry(0.5, 0.9, 0.08), mat(0x20395b, 0.4))
+  neck.position.set(0, -H / 2 - 0.35, -0.1)
+  const base = new Mesh(new RoundedBoxGeometry(1.7, 0.08, 1, 3, 0.04), mat(0x20395b, 0.4))
+  base.position.set(0, -H / 2 - 0.8, 0)
+  g.add(body, m, neck, base)
+  g.userData.ui = ui
+  return g
+}
+
+/* A file from brand/ painted onto a flat plane. */
+function decal(svg, h, colors = {}) {
+  const [x0, y0, w0, h0] = svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number)
+  const c = document.createElement('canvas'), k = 256 / h0
+  c.height = 256; c.width = Math.round(w0 * k)
+  const x = c.getContext('2d')
+  x.setTransform(k, 0, 0, k, -x0 * k, -y0 * k)
+  for (const [tag] of svg.matchAll(/<path[^>]*>/g)) {
+    x.fillStyle = colors[tag.match(/class="([^"]+)"/)?.[1]] || tag.match(/fill="([^"]+)"/)?.[1] || '#101e37'
+    x.fill(new Path2D(tag.match(/ d="([^"]+)"/)[1]))
   }
-  g.userData.ui = ui
-  return g
+  const map = new CanvasTexture(c)
+  map.colorSpace = SRGBColorSpace; map.anisotropy = 8
+  return new Mesh(new PlaneGeometry(h * w0 / h0, h), new MeshBasicMaterial({ map, transparent: true, toneMapped: false }))
 }
 
-/* The signs around the numbers: plus, equals and the open question. */
-export function signs() {
-  const g = new Group(), m = mat(CHALK, 0.4)
-  const bar = (len) => new Mesh(new CapsuleGeometry(0.17, len, 6, 14), m)
-  const plus = new Group(), p1 = bar(1.05), p2 = bar(1.05)
-  p2.rotation.z = Math.PI / 2; plus.add(p1, p2)
-  const equals = new Group(), e1 = bar(1.05), e2 = bar(1.05)
-  e1.rotation.z = e2.rotation.z = Math.PI / 2; e1.position.y = 0.36; e2.position.y = -0.36; equals.add(e1, e2)
-  const ask = new Group()
-  const hook = new Mesh(new TorusGeometry(1.02, 0.36, 14, 40, Math.PI * 1.28), m)
-  hook.rotation.z = -Math.PI * 0.32; hook.position.y = 1.3
+const flat = 'out vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }'
 
-  const stalk = new Mesh(new CapsuleGeometry(0.36, 0.55, 8, 18), m)
-  stalk.position.set(0, -0.62, 0)
-  const q = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), -0.66)
-  const neck = new Mesh(new CapsuleGeometry(0.36, 0.85, 8, 18), m)
-  neck.quaternion.copy(q); neck.position.set(0.3, 0.12, 0)
-  const cap = new Mesh(new CapsuleGeometry(0.36, 0.01, 8, 18), m); cap.position.set(-1.02 * Math.cos(0.12), 1.3 + 0.12, 0)
-  const dot = new Mesh(new CapsuleGeometry(0.42, 0.001, 10, 20), m)
-  dot.position.y = -2.28
-  ask.add(hook, neck, stalk, cap, dot)
-  g.add(plus, equals, ask)
-  g.userData = { plus, equals, ask }
+/* With no signal the picture stops where it is and falls into blocks. */
+const GLASS = /* glsl */ `
+precision highp float;
+uniform sampler2D map; uniform float uBad, uShade, uTall; uniform vec2 uRes; in vec2 vUv; out vec4 o;
+float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+void main(){
+  vec2 grid = vec2(48.0, 27.0), uv = vUv, cell = floor(uv * grid);
+  float row = floor(uv.y * 27.0);
+  uv.x += (h(vec2(row, 7.0)) - 0.5) * 0.14 * step(0.66, h(vec2(row, 3.0))) * uBad;
+  float broken = step(h(cell) * 0.4 + h(floor(cell / 4.0) + 3.0) * 0.8, uBad * 0.72);
+  vec3 c = mix(texture(map, uv).rgb, texture(map, (cell + 0.5) / grid).rgb, broken);
+  float l = dot(c, vec3(0.3, 0.59, 0.11));
+  c = mix(c, vec3(0.13, 0.18, 0.26) + l * vec3(0.44, 0.52, 0.64), uBad * 0.72);
+  vec2 q = gl_FragCoord.xy / uRes;
+  float dark = uTall > 0.5 ? smoothstep(0.8, 0.25, q.y) : smoothstep(0.7, 0.12, q.x);
+  c = mix(c, mix(vec3(0.047, 0.094, 0.188), vec3(0.13, 0.18, 0.26), uBad), uShade * (0.14 + 0.66 * dark));
+  o = vec4(c, 1.0);
+}`
+
+/* The picture lights the page around it with its own colours. */
+const HALO = /* glsl */ `
+precision highp float;
+uniform sampler2D map; uniform vec2 uSize; uniform float uBad, uDim; in vec2 vUv; out vec4 o;
+void main(){
+  vec2 p = (vUv - 0.5) * uSize, half_ = vec2(5.0, 2.8125);
+  float d = length(max(abs(p) - half_ + 0.3, 0.0));
+  vec3 c = texture(map, clamp(p / (half_ * 2.0) + 0.5, 0.04, 0.96)).rgb;
+  c = mix(c * 1.25 + vec3(0.02, 0.07, 0.2), vec3(0.3, 0.38, 0.5), uBad);
+  o = vec4(c, exp(-d * d * 0.42) * uDim * (1.0 - 0.7 * uBad));
+}`
+
+export function tv(still) {
+  const g = new Group(), { w: W, h: H } = PIC.wide, res = new Vector2(1, 1)
+  const u = { map: { value: null }, uBad: { value: 0 }, uShade: { value: 0 }, uTall: { value: 0 }, uRes: { value: res } }
+  const film = footage(still, (t) => { u.map.value = t })
+  u.map.value = film.t
+  const body = new Mesh(new RoundedBoxGeometry(W + 0.1, H + 0.1, 0.16, 4, 0.07), mat(0x0a1428, 0.35, 0.2))
+  const glass = new Mesh(roundRect(W, H, 0.12), new ShaderMaterial({ uniforms: u, vertexShader: flat, fragmentShader: GLASS, glslVersion: '300 es' }))
+  glass.position.z = 0.083
+  const hu = { map: { value: film.glow }, uSize: { value: new Vector2(W + 9, H + 9) }, uBad: u.uBad, uDim: { value: 0.6 } }
+  const halo = new Mesh(new PlaneGeometry(W + 9, H + 9), new ShaderMaterial({ uniforms: hu, vertexShader: flat, fragmentShader: HALO, transparent: true, depthWrite: false, glslVersion: '300 es' }))
+  halo.position.z = -0.9; halo.renderOrder = 1
+
+  const label = (map, w, h, x, y) => {
+    const m = new Mesh(new PlaneGeometry(w, h), new MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false }))
+    m.position.set(x, y, 0.09); m.renderOrder = 3
+    return m
+  }
+  const live = label(sign('LIVE', 1.36, 0.54, '#101e37', '#82ebcd', true), 1.36, 0.54, -W / 2 + 0.98, H / 2 - 0.58)
+  const off = label(sign('OFFLINE', 1.96, 0.54, '#f2f6fc', '#40536c', true), 1.96, 0.54, -W / 2 + 1.28, H / 2 - 0.58)
+  const wait = new Group()
+  const ring = new Mesh(new RingGeometry(0.4, 0.5, 48, 1, 0, 1.6), new MeshBasicMaterial({ color: 0xf2f6fc, transparent: true, toneMapped: false }))
+  const track = new Mesh(new RingGeometry(0.4, 0.5, 48), new MeshBasicMaterial({ color: 0xf2f6fc, transparent: true, toneMapped: false }))
+  const line = label(sign('Waiting for signal', 4.4, 0.6, '#f2f6fc'), 4.4, 0.6, 0, -0.95)
+  ring.position.z = track.position.z = 0.09; ring.position.y = track.position.y = 0.1
+  ring.renderOrder = track.renderOrder = 3
+  wait.add(track, ring, line)
+  g.add(body, glass, halo, live, off, wait)
+
+  /* The Klusta strip on the edge of the picture: left on wide screens, on top on tall ones. */
+  const lamps = [], dead = new Color(0x31456a), lift = new Color(0x6f9dff), tint = new Color()
+  const docks = ['wide', 'tall'].map((name) => {
+    const p = PIC[name], tall = name === 'tall', t = p.strip / p.s, d = new Group()
+    const shell = new Mesh(new RoundedBoxGeometry(tall ? W + 0.1 : t, tall ? t : H + 0.1, 0.36, 4, 0.13), mat(PAPER, 0.38))
+    d.add(shell)
+    p.seats.forEach((q, i) => {
+      const at = q / p.s, lamp = new Mesh(roundRect(tall ? 0.86 : 0.15, tall ? 0.15 : 0.86, 0.075), new MeshBasicMaterial({ toneMapped: false }))
+      const mouth = new Mesh(new RoundedBoxGeometry(tall ? 1.1 : 0.12, tall ? 0.12 : 0.62, 0.24, 2, 0.05), mat(NAVY, 0.5))
+      lamp.position.set(tall ? at : 0.06, tall ? -0.06 : at, 0.183)
+      mouth.position.set(tall ? at : -t / 2, tall ? t / 2 : at, 0)
+      const well = new Mesh(roundRect(tall ? 1.06 : 0.33, tall ? 0.33 : 1.06, 0.16), new MeshBasicMaterial({ color: 0x101e37, toneMapped: false }))
+      well.position.set(lamp.position.x, lamp.position.y, 0.1815)
+      lamps.push({ lamp, i }); d.add(well, lamp, mouth)
+    })
+    const k = decal(mark, tall ? 0.5 : 0.42, { 'k-one': '#134cc7', 'k-two': '#43cba9', 'k-one-deep': '#0e3896', 'k-two-deep': '#2ea587' })
+    k.position.set(tall ? -W / 2 + 0.5 : 0, tall ? 0 : H / 2 - 0.36, 0.184)
+    d.add(k)
+    d.position.set(tall ? 0 : -W / 2 - t / 2, tall ? H / 2 + t / 2 : 0, 0)
+    g.add(d)
+    return d
+  })
+
+  let bad = 0
+  g.userData.ui = { t: film.t, ready: film.ready, rest: () => film.run(false) }
+  g.userData.live = (dt, now, s, stage) => {
+    const down = stage.air ? 0 : 1
+    bad = still ? down : bad + (down - bad) * (1 - Math.exp(-dt * (down ? 5 : 9)))
+    if (Math.abs(down - bad) < 0.003) bad = down
+    film.run(!down); film.shine(now)
+    u.uBad.value = bad; u.uShade.value = s.fill; u.uTall.value = stage.tall ? 1 : 0
+    res.copy(stage.shared.uRes.value)
+    hu.uDim.value = s.halo * (1 - s.fill)
+    const badge = Math.max(0, 1 - s.fill * 3)
+    live.material.opacity = badge * (bad < 0.5 ? 1 : 0); off.material.opacity = badge * (bad < 0.5 ? 0 : 1)
+    live.visible = off.visible = badge > 0
+    wait.visible = bad > 0.02
+    ring.material.opacity = line.material.opacity = bad; track.material.opacity = bad * 0.22
+    ring.rotation.z = -now * 3.6
+    wait.position.x = stage.tall ? -s.tv.p[0] / s.tv.s * (1 - s.fill) : s.fill * W * 0.22
+    wait.position.y = stage.tall ? s.fill * H * 0.2 : 0
+    wait.scale.setScalar(1 - s.fill * 0.45)
+    docks[0].visible = !stage.tall && s.hold > 0.01; docks[1].visible = stage.tall && s.hold > 0.01
+    /* Each lamp takes its cable's colour, brightened where that colour is dark. */
+    for (const { lamp, i } of lamps) {
+      const c = stage.tone['abc'[i]]
+      tint.setRGB(c[0], c[1], c[2], SRGBColorSpace)
+      if (c[0] + c[1] < 0.6) tint.lerp(lift, 0.75)
+      lamp.material.color.copy(dead).lerp(tint, stage.carry[i])
+    }
+  }
   return g
 }

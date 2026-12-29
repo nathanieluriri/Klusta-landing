@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, DataTexture, DoubleSide, FloatType, InstancedBufferGeometry, Mesh, NearestFilter, RGBAFormat, ShaderMaterial, Vector2, Vector3 } from 'three'
-import { M, N, buildShapes } from './shapes.js'
+import { EACH, M, N, SEAT, buildShapes } from './shapes.js'
 
 /* Each section keeps its own colours. The edge between two sections cuts across sky and lines alike. */
 export const SKY = /* glsl */ `
@@ -23,33 +23,43 @@ vec3 sky(vec2 px){
 
 const MOVE = /* glsl */ `
 uniform highp sampler2D uTex;
-uniform float uFrom, uTo, uMix, uTime, uSway, uSwirl, uSpin, uKick;
-uniform float uRing;
+uniform float uFrom, uTo, uMix, uTime, uSway, uSwirl, uKick;
+uniform vec3 uCut, uPull, uSag; uniform float uHold, uEnd;
 float h1(float n){ return fract(sin(n * 127.1 + 311.7) * 43758.5453); }
-vec4 raw(float j, float s, float id){ return texelFetch(uTex, ivec2(int(clamp(j, 0.0, ${M - 1}.0)), int(s) * ${N} + int(id)), 0); }
+float of(vec3 v, float id){ return id < ${EACH - 1}.5 ? v.x : id < ${EACH * 2 - 1}.5 ? v.y : v.z; }
+vec4 one1(float j, float s, float id){ return texelFetch(uTex, ivec2(int(j), int(s) * ${N} + int(id)), 0); }
+vec4 raw(float j, float s, float id){
+  j = clamp(j, 0.0, ${M - 1}.0);
+  vec4 a = one1(floor(j), s, id);
+  return fract(j) < 0.001 ? a : mix(a, one1(ceil(j), s, id), fract(j));
+}
 vec4 at(float j, float id){
+  /* A cut line springs back from the picture and hangs loose. */
+  float cut = of(uCut, id), loose = j / ${M - 1}.0;
+  float drain = clamp(smoothstep(0.1, 1.0, cut) * 1.3 - 0.3 * h1(id + 3.0), 0.0, 1.0);
+  j *= mix(1.0 - cut * (0.56 + 0.07 * h1(id + 3.0)), 1.0 - drain * (1.0 - uEnd), uHold);
   float u = j / ${M - 1}.0;
   float lag = 0.42 * (h1(id) * 0.45 + u * 0.55);
   float m = clamp((uMix * 1.42 - lag), 0.0, 1.0);
   m = m * m * m * (m * (m * 6.0 - 15.0) + 10.0);
   vec4 a = raw(j, uFrom, id), b = raw(j, uTo, id);
-  if (id < 4.5) {
-    float c = cos(uSpin), s = sin(uSpin);
-    mat2 q = mat2(c, s, -s, c);
-    if (uFrom == uRing) a.xy = q * a.xy;
-    if (uTo == uRing) b.xy = q * b.xy;
-  }
   vec4 p = mix(a, b, m);
   float bump = m * (1.0 - m) * 4.0;
   p.xyz += bump * uSwirl * vec3(sin(u * 5.0 + id * 0.31), cos(u * 4.0 + id * 0.23), sin(u * 6.5 + id * 0.4) * 1.5);
-  p.xyz += uSway * vec3(0.05 * sin(p.y * 0.7 + uTime * 0.8), 0.09 * sin(p.x * 0.55 + uTime * 0.9 + p.z * 0.2), 0.16 * sin(p.x * 0.42 + p.y * 0.35 - uTime * 0.7));
-  p.y += uKick * sin(u * 60.0 - uTime * 22.0 + id * 0.7) * 0.06;
+  /* Held lines stay still from the plug onwards, so the frame never leaves the picture. */
+  float reach = clamp(u / uEnd, 0.0, 1.0), free = mix(1.0, 1.0 - smoothstep(0.45, 0.96, reach), uHold);
+  p.xyz += free * uSway * vec3(0.05 * sin(p.y * 0.7 + uTime * 0.8), 0.09 * sin(p.x * 0.55 + uTime * 0.9 + p.z * 0.2), 0.16 * sin(p.x * 0.42 + p.y * 0.35 - uTime * 0.7));
+  float hang = cut * loose * loose * loose * (1.0 - uHold);
+  p.xyz += hang * vec3(sin(uTime * 1.3 + id) * 0.22, -1.1 - 0.5 * h1(id), sin(uTime * 1.1 + id * 2.0) * 0.3 + (h1(id + 9.0) - 0.5));
+  float tug = u <= uEnd ? reach * reach : 1.0 - smoothstep(uEnd, ${SEAT}, u);
+  p.xyz += uHold * cut * (uPull * tug + uSag * 4.0 * reach * (1.0 - reach));
+  p.y += free * uKick * sin(u * 60.0 - uTime * 22.0 + id * 0.7) * 0.06;
   return p;
 }`
 
 const vert = /* glsl */ `
 ${MOVE}
-uniform float uR, uPx, uAspect, uPluck, uReach;
+uniform float uR, uPx, uAspect, uPluck, uReach, uShare;
 uniform vec2 uPtr;
 out float vV; out vec3 vC; out vec3 vS; out float vU; out float vCov; out float vZ; flat out float vId;
 void main(){
@@ -62,12 +72,12 @@ void main(){
   float sl = length(s);
   s = sl > 1e-4 ? s / sl : vec3(0.0, 1.0, 0.0);
   float px = max(-v.z, 0.01) * uPx, w = min(p.w, min(q0.w, q1.w));
-  float r = uR * w, rr = max(r, px * 0.6 * step(0.01, w));
+  float r = uR * w * mix(uShare, 0.8, of(uCut, id)), rr = max(r, px * 0.6 * step(0.01, w));
   vCov = rr > 0.0 ? clamp(r / rr, 0.0, 1.0) : 0.0;
   if (uPluck > 0.001) {
     vec4 cp = projectionMatrix * vec4(v, 1.0);
     vec2 d = cp.xy / max(cp.w, 0.01) - uPtr; d.x *= uAspect;
-    float f = exp(-dot(d, d) * uReach) * uPluck;
+    float f = exp(-dot(d, d) * uReach) * uPluck * mix(1.0, 1.0 - smoothstep(0.7, 1.0, j / ${M - 1}.0 / uEnd), uHold);
     v.xy += normalize(d + 1e-4) * f * min(-v.z, 16.0) * 0.055;
     v.z += f * 0.35;
   }
@@ -79,26 +89,25 @@ void main(){
 const frag = /* glsl */ `
 precision highp float;
 ${SKY}
-uniform vec3 uA[2], uB[2], uDull[2], uSpark[2]; uniform float uLitA, uLitB, uTime, uFlow, uFreq, uPulse, uFog0, uFog1, uStall, uTop, uHush; uniform vec2 uClear;
+uniform vec3 uA[2], uB[2], uC[2], uDull[2], uSpark[2]; uniform vec3 uLit, uCut; uniform float uTime, uFlow, uFreq, uPulse, uFog0, uFog1, uTop, uHush; uniform vec2 uClear;
 in float vV; in vec3 vC; in vec3 vS; in float vU; in float vCov; in float vZ; flat in float vId;
 out vec4 o;
 float h1(float n){ return fract(sin(n * 127.1 + 311.7) * 43758.5453); }
 void main(){
   if (vCov < 0.02) discard;
-  bool five = vId < 4.5;
-  float lit = five ? uLitA : uLitB;
+  float which = floor(vId / ${EACH}.0);
+  float lit = which < 0.5 ? uLit.x * (1.0 - uCut.x) : which < 1.5 ? uLit.y * (1.0 - uCut.y) : uLit.z * (1.0 - uCut.z);
   float x = clamp(vV, -1.0, 1.0);
   vec3 n = normalize(vS * x + vC * sqrt(max(0.0, 1.0 - x * x)));
   float d = 0.5 + 0.5 * dot(n, normalize(vec3(-0.35, 0.85, 0.45)));
   float low = under(gl_FragCoord.xy);
-  vec3 own = five ? mix(uA[0], uA[1], low) : mix(uB[0], uB[1], low);
+  vec3 own = which < 0.5 ? mix(uA[0], uA[1], low) : which < 1.5 ? mix(uB[0], uB[1], low) : mix(uC[0], uC[1], low);
   vec3 base = mix(mix(uDull[0], uDull[1], low), own, lit);
   vec3 col = base * mix(0.5, 1.06, smoothstep(0.05, 0.95, d));
   col = mix(col, base * base, (1.0 - d) * 0.35);
   float sp = pow(max(dot(n, normalize(vec3(-0.3, 0.9, 0.75))), 0.0), 34.0);
   col += sp * 0.32 * mix(0.35, 1.0, lit);
-  float stall = five ? uStall : 0.0;
-  float f = fract(vU * uFreq - uFlow * (0.8 + 0.4 * h1(vId + 7.0)) * (1.0 - stall) + h1(vId) );
+  float f = fract(vU * uFreq - uFlow * (0.8 + 0.4 * h1(vId + 7.0)) + h1(vId));
   float pulse = smoothstep(0.72, 0.985, f) * (1.0 - smoothstep(0.985, 1.0, f));
   col = mix(col, mix(uSpark[0], uSpark[1], low), pulse * uPulse * lit * (0.55 + 0.45 * (1.0 - x * x)));
   float fog = smoothstep(uFog0, uFog1, vZ);
@@ -153,10 +162,10 @@ export class Strands {
     const u = (this.u = {
       ...shared,
       uTex: { value: null }, uFrom: { value: 0 }, uTo: { value: 0 }, uMix: { value: 0 },
-      uSway: { value: 1 }, uSwirl: { value: 0.8 }, uSpin: { value: 0 }, uRing: { value: -1 }, uKick: { value: 0 },
+      uSway: { value: 1 }, uSwirl: { value: 0.8 }, uCut: { value: new Vector3() }, uPull: { value: new Vector3() }, uSag: { value: new Vector3() }, uHold: { value: 0 }, uEnd: { value: SEAT }, uShare: { value: 1 }, uKick: { value: 0 },
       uR: { value: 0.041 }, uPx: { value: 0.001 }, uAspect: { value: 1 }, uPtr: { value: new Vector2(9, 9) }, uPluck: { value: 0 }, uReach: { value: 22 },
-      uA: pair(), uB: pair(), uDull: pair(), uSpark: pair(), uDeep: pair(),
-      uLitA: { value: 1 }, uLitB: { value: 1 }, uFlow: { value: 0 }, uFreq: { value: 3 }, uPulse: { value: 1 }, uStall: { value: 0 },
+      uA: pair(), uB: pair(), uC: pair(), uDull: pair(), uSpark: pair(), uDeep: pair(),
+      uLit: { value: new Vector3(1, 1, 1) }, uFlow: { value: 0 }, uFreq: { value: 3 }, uPulse: { value: 1 },
       uFog0: { value: 14 }, uFog1: { value: 60 }, uCurtain: { value: 0 }, uClear: { value: new Vector2(-1, -1) }, uTop: { value: 0.1 }, uHush: { value: 0 },
     })
     const make = (v, f) => {
@@ -178,8 +187,6 @@ export class Strands {
   layout(tall) {
     const s = buildShapes(tall)
     this.index = s.index
-    this.u.uRing.value = s.index.ring
-    this.eq = s.eq
     this.u.uTex.value?.dispose()
     const t = new DataTexture(s.data, M, s.rows, RGBAFormat, FloatType)
     t.minFilter = t.magFilter = NearestFilter

@@ -1,8 +1,9 @@
-/* Colour worlds. The lines keep their meaning: colour a is the 5, colour b is the 15. */
-export const INDIGO = { sky0: '#2a1fd0', sky1: '#1a1199', glow: '#4a35ff', glowAt: [0.55, 0.6, 0.55], a: '#ff5b1f', b: '#ffb3e6', dull: '#4a43b8', spark: '#ffffff', deep: '#140b66' }
-export const DRAINED = { sky0: '#5f5a92', sky1: '#443f6e', glow: '#7a75ad', glowAt: [0.7, 0.5, 0.4], a: '#ff7a47', b: '#ffb3e6', dull: '#8a85b8', spark: '#ffffff', deep: '#4a4570' }
-export const NIGHT = { sky0: '#1a10a0', sky1: '#0b0540', glow: '#3c28f0', glowAt: [0.6, 0.5, 0.36], a: '#ff5b1f', b: '#ffb3e6', dull: '#4a43b8', spark: '#ffffff', deep: '#0b0540' }
-export const TANGERINE = { sky0: '#ff7433', sky1: '#ff4a10', glow: '#ff8f4d', glowAt: [0.5, 0.6, 0.5], a: '#fff3ea', b: '#2417c4', dull: '#d9400d', spark: '#fff3ea', deep: '#a32a00' }
-export const AFTER_DARK = { sky0: '#0e0750', sky1: '#070328', glow: '#5a1fb0', glowAt: [0.68, 0.5, 0.42], a: '#ff5b1f', b: '#ffb3e6', dull: '#2b2270', spark: '#ffffff', deep: '#070328' }
-export const PINK = { sky0: '#ffc9ee', sky1: '#ffa8e2', glow: '#ffe3f7', glowAt: [0.68, 0.55, 0.4], a: '#ff5b1f', b: '#3a2be0', dull: '#f08fd0', spark: '#fff3fb', deep: '#d467b4' }
-export const DUSK = { sky0: '#2a1fd0', sky1: '#ff7a45', glow: '#e97fd0', glowAt: [0.5, 0.3, 0.36], a: '#ff7a3d', b: '#ffc4ec', dull: '#5b54b0', spark: '#ffffff', deep: '#130a5e' }
+/* Colour worlds, all from klusta.app. The lines keep their meaning: a is Wi-Fi, b is Ethernet, c is mobile data. */
+export const DAY = { sky0: '#ffffff', sky1: '#dce8f8', glow: '#f2f6fc', glowAt: [0.6, 0.6, 0.5], a: '#4d9bf5', b: '#134cc7', c: '#4fd3b1', dull: '#b4c3da', spark: '#ffffff', deep: '#c7d6ed' }
+export const NAVY = { sky0: '#152747', sky1: '#0c1830', glow: '#234a86', glowAt: [0.66, 0.52, 0.42], a: '#80c1ff', b: '#f2f6fc', c: '#82ebcd', dull: '#3f577e', spark: '#ffffff', deep: '#0c1830' }
+/* The dark hall around the picture in the opening. */
+export const HALL = { sky0: '#101e37', sky1: '#0b162c', glow: '#1a3563', glowAt: [0.62, 0.6, 0.6], a: '#64adff', b: '#f2f6fc', c: '#82ebcd', dull: '#3f577e', spark: '#ffffff', deep: '#0c1830' }
+export const DROPPED = { sky0: '#4a5b75', sky1: '#2d3b52', glow: '#60748e', glowAt: [0.68, 0.5, 0.4], a: '#80c1ff', b: '#f2f6fc', c: '#82ebcd', dull: '#8193ad', spark: '#ffffff', deep: '#2d3b52' }
+export const BLUE = { sky0: '#1450d2', sky1: '#0e3896', glow: '#2f74f0', glowAt: [0.64, 0.5, 0.4], a: '#80c1ff', b: '#f2f6fc', c: '#82ebcd', dull: '#3a6bd8', spark: '#ffffff', deep: '#0e3896' }
+export const MINT = { sky0: '#9df3dc', sky1: '#74e2c2', glow: '#c4f9ec', glowAt: [0.5, 0.62, 0.5], a: '#f2f6fc', b: '#101e37', c: '#134cc7', dull: '#5bccab', spark: '#f2f6fc', deep: '#4fc4a3' }
+export const DUSK = { sky0: '#101e37', sky1: '#3f8df0', glow: '#82ebcd', glowAt: [0.5, 0.3, 0.34], a: '#80c1ff', b: '#d6e6fb', c: '#82ebcd', dull: '#3f577e', spark: '#ffffff', deep: '#0f1f3d' }

@@ -325,7 +325,7 @@ const mark = (() => {
   const h = 6.4, W = 1.68, turn = Math.PI / 5, R = 0.98, bend = 0.96, left = -2.57, x0 = left + W / 2
   const group = W / 3, sin = Math.sin(turn), cos = Math.cos(turn), leg = h / 2 - bend
   const offset = (i) => (i < 5 ? (i - 2) * 0.325 : (Math.floor((i - 5) / 5) - 1) * group + ((i - 5) % 5 - 2) * 0.092)
-  const beat = (v) => clamp(Math.cos(Math.PI * v) * 1.7, -1, 1)
+  const beat = (v) => clamp(Math.cos(Math.PI * v) * 2.2, -1, 1)
   const cx = x0 + R, cy = bend
   return shape((i, u) => {
     const five = i < 5, o = offset(i), r = R - o, arc = r * turn
@@ -334,11 +334,11 @@ const mark = (() => {
     let x = x0 + o, y = h / 2 - s
     if (s > leg + arc) { const d = s - leg - arc; x = ex + d * sin; y = ey - d * cos } else if (s > leg) { const a = (s - leg) / r; x = cx - r * Math.cos(a); y = cy - r * Math.sin(a) }
     /* where this point sits across the other ribbon, which is the mirror image of this one */
-    const my = -y, mx = (x - cx) * cos + (my - cy) * sin
-    const across = x > cx - R * 1.02 && my < cy ? mx + R : 9
+    const vx = x - cx, vy = -y - cy
+    const across = vy >= 0 ? x - x0 : Math.atan2(-vy, -vx) < turn ? R - Math.hypot(vx, vy) : R + vx * cos + vy * sin
     const near = smooth((1.25 - Math.abs(across)) * 2.4)
-    const z = five ? -beat(across / group) * (i % 2 ? 1 : -1) : beat(across / 0.325) * (Math.floor((i - 5) / 5) % 2 ? 1 : -1)
-    return [x, five ? -y : y, z * near * 0.14, five ? 2.3 : 1]
+    const z = five ? 0 : beat(across / 0.325) * (Math.floor((i - 5) / 5) % 2 ? 1 : -1)
+    return [x, five ? -y : y, z * near * 0.09, five ? 2 : 1]
   })
 })()
 

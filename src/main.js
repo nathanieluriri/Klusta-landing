@@ -1,0 +1,224 @@
+import '@fontsource-variable/anybody/standard.css'
+import '@fontsource-variable/archivo/wght.css'
+import './style.css'
+import home from './pages/home.js'
+import how from './pages/how.js'
+import streaming from './pages/streaming.js'
+import apps from './pages/apps.js'
+import story from './pages/story.js'
+import get from './pages/get.js'
+import { dials } from './dials.js'
+
+const scores = { home, how, streaming, apps, story, get }
+const root = document.documentElement, $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)]
+const calm = matchMedia('(prefers-reduced-motion: reduce)')
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
+
+let main, beats = [], swaps = [], ticks = [], stage = null, compile = null, vw = 0, vh = 0, pointer = null, press = false, dirty = true
+
+function words(el) {
+  let i = 0
+  const walk = (n) => {
+    for (const c of [...n.childNodes]) {
+      if (c.nodeType === 3) {
+        const f = document.createDocumentFragment()
+        for (const part of c.textContent.split(/(\s+)/)) {
+          if (!part) continue
+          if (/^\s+$/.test(part)) { f.append(' '); continue }
+          const s = document.createElement('span')
+          s.className = 'w'; s.style.setProperty('--i', i++); s.textContent = part
+          f.append(s)
+        }
+        c.replaceWith(f)
+      } else { if (c.classList.contains('tall-only')) i = 0; walk(c) }
+    }
+  }
+  walk(el)
+}
+
+function setup() {
+  main = $('#main')
+  $$('[data-words]', main).forEach(words)
+  beats = $$('.beat, .sheet', main).map((el) => ({ el, name: el.dataset.beat, ink: el.dataset.ink, copy: el.classList.contains('beat'), e: -1, x: -1 }))
+  swaps = $$('.swap', main).map((el) => ({ el, of: el.closest('.beat'), at: el.dataset.show.split(' ').map(Number), v: -1 }))
+  const box = $('#meter-ticks')
+  ticks = []
+  if (box) for (let i = 0; i < 20; i++) {
+    const s = document.createElement('s')
+    if (i % 4 === 2) s.className = 'five'
+    box.append(s); ticks.push(s)
+  }
+  if ($('#dials')) dials($('#dials'), $('#weave'))
+  measure()
+}
+
+/* p is 0.5 when the middle of a section is in the middle of the screen. */
+const place = ([name, p]) => {
+  const b = beats.find((q) => q.name === name)
+  return b ? b.top + p * b.h - vh / 2 : 0
+}
+
+function measure() {
+  for (const b of beats) {
+    const r = b.el.getBoundingClientRect()
+    b.top = r.top + scrollY; b.h = r.height
+  }
+  dirty = true
+}
+
+function score(instant) {
+  if (!stage) return
+  const s = scores[main.dataset.page]
+  const keys = compile(stage.tall ? s.tall : s.wide)
+  keys.forEach((k) => (k.y = place(k.at)))
+  for (let i = 1; i < keys.length; i++) keys[i].y = Math.max(keys[i].y, keys[i - 1].y + 1)
+  if (calm.matches) for (const k of keys) k.y = Math.round(k.y)
+  stage.setKeys(keys, scrollY, instant)
+}
+
+function fit() {
+  const w = root.clientWidth, h = innerHeight
+  const jump = w !== vw || Math.abs(h - vh) > 140
+  if (!jump) return
+  vw = w; vh = h
+  measure()
+  if (stage) {
+    stage.size(w, $('#stage').clientHeight || h, quality())
+    score(true)
+  }
+}
+
+let step = 0
+const quality = () => Math.max(0.75, Math.min(devicePixelRatio || 1, vw < 860 ? 2 : 1.75) - step * 0.35)
+let slow = 0, seen = 0
+function watch(ms) {
+  if (++seen < 40 || ms > 200) return
+  slow = slow * 0.95 + ms * 0.05
+  if (slow > 23 && step < 4) { step++; seen = 0; slow = 0; stage.size(vw, $('#stage').clientHeight || vh, quality()) }
+}
+
+function paint(y) {
+  let ink = 'light', mid = 'light'
+  for (const b of beats) {
+    const top = b.top - y
+    if (top <= 44 && top + b.h > 44) ink = b.ink
+    if (top <= vh / 2 && top + b.h > vh / 2) mid = b.ink
+    if (!b.copy || calm.matches) continue
+    const e = b === beats[0] ? 1 : clamp((vh * 0.62 - top) / (vh * 0.62)), x = clamp((vh * 0.62 - (top + b.h)) / (vh * 0.42))
+    if (Math.abs(e - b.e) > 0.002) { b.e = e; b.el.style.setProperty('--e', e.toFixed(3)) }
+    if (Math.abs(x - b.x) > 0.002) { b.x = x; b.el.style.setProperty('--x', x.toFixed(3)) }
+  }
+  const foot = $('.foot').getBoundingClientRect()
+  if (foot.top <= 44) ink = 'light'
+  $('#top').classList.toggle('dark', ink === 'dark')
+  if (!calm.matches) for (const s of swaps) {
+    const b = beats.find((q) => q.el === s.of), p = (y + vh / 2 - b.top) / b.h, [a, z] = s.at
+    const v = clamp(Math.min((p - a) / 0.045 + 1, (z - p) / 0.045 + 1))
+    if (Math.abs(v - s.v) > 0.004) {
+      s.v = v
+      s.el.style.opacity = v.toFixed(3)
+      s.el.style.transform = `scale(${(0.86 + 0.14 * v + (p > (a + z) / 2 ? (1 - v) * 0.5 : 0)).toFixed(4)})`
+    }
+  }
+  const meter = $('#meter')
+  if (meter) {
+    const s = stage && stage.now, n = s ? Math.round(s.litA * 5 + s.litB * 15) : 20
+    meter.classList.toggle('dark', mid === 'dark')
+    meter.classList.toggle('off', foot.top < vh * 0.75)
+    if (meter.n !== n) {
+      meter.n = n
+      $('#meter-n').textContent = n
+      const a = s ? s.litA : 1, bb = s ? s.litB : 1
+      ticks.forEach((t, i) => t.classList.toggle('on', (i % 4 === 2 ? a : bb) > 0.5))
+    }
+  }
+}
+
+let last = 0
+function loop(now) {
+  requestAnimationFrame(loop)
+  if (document.hidden) { last = now; return }
+  const ms = now - last
+  last = now
+  const y = scrollY
+  if (stage) {
+    if (!calm.matches) { stage.frame(ms / 1000, y, pointer, press); watch(ms) }
+    else if (dirty || y !== loop.y) { stage.frame(0.016, y, null, false) }
+  }
+  if (dirty || y !== loop.y || !calm.matches) paint(y)
+  loop.y = y
+  dirty = false
+}
+
+/* Moving between pages keeps the lines alive: they fly from one page's shape to the next. */
+async function go(url, push) {
+  try {
+    const [res] = await Promise.all([fetch(url), (root.classList.add('leaving'), root.classList.remove('open'), new Promise((r) => setTimeout(r, calm.matches ? 0 : 260)))])
+    if (!res.ok) throw 0
+    const doc = new DOMParser().parseFromString(await res.text(), 'text/html'), next = $('#main', doc)
+    if (!next) throw 0
+    if (push) history.pushState({ y: 0 }, '', url)
+    document.title = doc.title
+    main.replaceWith(document.importNode(next, true))
+    $('#nav').replaceWith(document.importNode($('#nav', doc), true))
+    $('#menu').setAttribute('aria-expanded', 'false')
+    scrollTo(0, push ? 0 : (history.state && history.state.y) || 0)
+    setup()
+    score(false)
+    root.classList.remove('leaving')
+    $('#main').focus({ preventScroll: true })
+  } catch { location.href = url }
+}
+
+addEventListener('click', (e) => {
+  const m = e.target.closest('#menu')
+  if (m) {
+    const on = root.classList.toggle('open')
+    m.setAttribute('aria-expanded', on)
+    $('.menu-word').textContent = on ? 'Close' : 'Menu'
+    return
+  }
+  const a = e.target.closest('a[href]')
+  if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button || a.target || !stage) return
+  const u = new URL(a.href)
+  if (u.origin !== location.origin || !/(\.html|\/)$/.test(u.pathname) || u.hash) return
+  e.preventDefault()
+  if (u.pathname === location.pathname) { root.classList.remove('open'); $('#menu').setAttribute('aria-expanded', 'false'); $('.menu-word').textContent = 'Menu'; scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); return }
+  try { history.replaceState({ y: scrollY }, '') } catch { /* sandboxed page */ }
+  $('.menu-word').textContent = 'Menu'
+  go(u.href, true)
+})
+addEventListener('popstate', () => { if (stage) go(location.href, false) })
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && root.classList.contains('open')) $('#menu').click() })
+addEventListener('resize', fit)
+addEventListener('pointermove', (e) => { pointer = [(e.clientX / vw) * 2 - 1, 1 - (e.clientY / vh) * 2] }, { passive: true })
+addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') press = true }, { passive: true })
+for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => { press = false }, { passive: true })
+calm.addEventListener?.('change', () => location.reload())
+
+async function start() {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
+  if (history.state && history.state.y) scrollTo(0, history.state.y)
+  vw = root.clientWidth; vh = innerHeight
+  setup()
+  requestAnimationFrame(loop)
+  const fonts = document.fonts ? Promise.race([Promise.all([document.fonts.load('700 20px "Anybody Variable"'), document.fonts.load('400 20px "Archivo Variable"')]), new Promise((r) => setTimeout(r, 2500))]).catch(() => {}) : null
+  try {
+    const m = await import('./stage/stage.js')
+    await fonts
+    const canvas = $('#stage'), s = new m.Stage(canvas)
+    compile = m.compile
+    s.still = calm.matches
+    s.size(vw, canvas.clientHeight || vh, quality())
+    stage = s
+    measure()
+    score(true)
+    s.open()
+    root.classList.add('ready')
+  } catch (err) {
+    root.classList.add('flat')
+    console.warn('Showing the page without 3D.', err)
+  }
+}
+addEventListener('pagehide', () => { try { history.replaceState({ y: scrollY }, '') } catch { /* sandboxed page */ } })
+start()

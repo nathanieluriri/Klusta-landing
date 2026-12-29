@@ -68,7 +68,7 @@ void main(){
 const frag = /* glsl */ `
 precision highp float;
 ${SKY}
-uniform vec3 uA, uB, uDull, uSpark; uniform float uLitA, uLitB, uTime, uFlow, uFreq, uPulse, uFog0, uFog1, uStall;
+uniform vec3 uA, uB, uDull, uSpark; uniform float uLitA, uLitB, uTime, uFlow, uFreq, uPulse, uFog0, uFog1, uStall, uTop; uniform vec2 uClear;
 in float vV; in vec3 vC; in vec3 vS; in float vU; in float vCov; in float vZ; flat in float vId;
 out vec4 o;
 float h1(float n){ return fract(sin(n * 127.1 + 311.7) * 43758.5453); }
@@ -90,7 +90,10 @@ void main(){
   col = mix(col, uSpark, pulse * uPulse * lit * (0.55 + 0.45 * (1.0 - x * x)));
   float fog = smoothstep(uFog0, uFog1, vZ);
   vec3 bg = sky(gl_FragCoord.xy);
-  col = mix(col, bg, clamp(fog, 0.0, 1.0));
+  vec2 q = gl_FragCoord.xy / uRes;
+  float clear = smoothstep(uClear.x - 0.12, uClear.x + 0.1, q.x) * smoothstep(uClear.y - 0.1, uClear.y + 0.08, q.y);
+  float head = mix(0.16, 1.0, smoothstep(0.0, uTop, 1.0 - q.y));
+  col = mix(bg, col, (1.0 - clamp(fog, 0.0, 1.0)) * mix(0.05, 1.0, clear) * head);
   o = vec4(mix(bg, col, vCov), 1.0);
 }`
 
@@ -137,7 +140,7 @@ export class Strands {
       uR: { value: 0.041 }, uPx: { value: 0.001 }, uAspect: { value: 1 }, uPtr: { value: new Vector2(9, 9) }, uPluck: { value: 0 }, uReach: { value: 22 },
       uA: { value: new Color() }, uB: { value: new Color() }, uDull: { value: new Color() }, uSpark: { value: new Color() }, uDeep: { value: new Color() },
       uLitA: { value: 1 }, uLitB: { value: 1 }, uFlow: { value: 0 }, uFreq: { value: 3 }, uPulse: { value: 1 }, uStall: { value: 0 },
-      uFog0: { value: 14 }, uFog1: { value: 60 }, uCurtain: { value: 0 },
+      uFog0: { value: 14 }, uFog1: { value: 60 }, uCurtain: { value: 0 }, uClear: { value: new Vector2(-1, -1) }, uTop: { value: 0.1 },
     })
     const make = (v, f) => {
       const m = new Mesh(this.geo, new ShaderMaterial({ uniforms: u, vertexShader: v, fragmentShader: f, side: DoubleSide, glslVersion: '300 es' }))

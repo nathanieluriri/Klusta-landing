@@ -8,7 +8,7 @@ export const REST = {
   shape: 'eq', cam: [0, 0, 14], look: [0, 0, 0], shift: [0, 0], fov: 35, roll: 0, span: 0, spin: [0, 0, 0], move: [0, 0, 0],
   sky0: '#2a1fd0', sky1: '#1a1199', glow: '#4a35ff', glowAt: [0.5, 0.5, 0.6],
   a: '#ff5b1f', b: '#ffb3e6', dull: '#5b54b0', spark: '#ffffff', deep: '#140b66',
-  litA: 1, litB: 1, flow: 0.12, freq: 3, pulse: 0.9, stall: 0, sway: 1, swirl: 0.8, whirl: 0, r: 0.046, fog: [16, 70], curtain: 0, signs: 0, par: 0.55,
+  litA: 1, litB: 1, flow: 0.12, freq: 3, pulse: 0.9, stall: 0, sway: 1, swirl: 0.8, whirl: 0, r: 0.046, fog: [16, 70], curtain: 0, signs: 0, clear: [-0.2, -0.2], par: 0.55,
   box: HIDE, tv: HIDE, ph1: HIDE, ph2: HIDE,
 }
 
@@ -26,7 +26,7 @@ const ease = (t) => t * t * (3 - 2 * t)
 export function compile(keys) {
   let last = REST
   return keys.map((k) => {
-    const full = { ...last, ...k }
+    const full = { ...last, lin: false, ...k }
     for (const p of ['box', 'tv', 'ph1', 'ph2']) if (k[p]) full[p] = { ...last[p], ...k[p] }
     last = full
     const out = { ...full }
@@ -91,8 +91,14 @@ export class Stage {
   setKeys(keys, y, instant) {
     if (!instant && this.now) this.blend = { from: this.now, t: 0 }
     this.keys = keys
-    if (instant || this.y === null) this.y = y
-    else this.y = y
+    this.y = y
+  }
+
+  /* First load: the lines arrive as loose cable and write the opening shape. */
+  open() {
+    if (this.still) return
+    const s = this.sample(this.y)
+    this.blend = { from: { ...s, from: 'far', to: 'far', m: 0, signs: 0, cam: [s.cam[0] - 6, s.cam[1], s.cam[2] * 0.6] }, t: 0, long: 2.1 }
   }
 
   sample(y) {
@@ -120,7 +126,7 @@ export class Stage {
     let s = this.sample(this.y)
     const u = this.strands.u, ix = this.strands.index
     if (this.blend) {
-      this.blend.t += dt / (this.still ? 0.01 : 1.35)
+      this.blend.t += dt / (this.still ? 0.01 : this.blend.long || 1.35)
       const f = this.blend.from, q = Math.min(1, this.blend.t)
       const to = s.m > 0.5 ? s.to : s.from
       const e = mix(f, s, ease(q))
@@ -143,7 +149,7 @@ export class Stage {
     u.uSway.value = s.sway * live; u.uSwirl.value = s.swirl; u.uSpin.value = this.whirl % (Math.PI * 2)
     u.uKick.value = Math.min(0.55, Math.abs(this.vel) * 0.16) * live * s.sway
     u.uR.value = s.r; u.uFog0.value = s.fog[0]; u.uFog1.value = s.fog[1]
-    u.uCurtain.value = s.curtain
+    u.uCurtain.value = s.curtain; u.uClear.value.set(...s.clear); u.uTop.value = 130 / this.h
     this.strands.curtain.visible = s.curtain > 0.01
 
     if (pointer) this.aim.set(pointer[0], pointer[1])

@@ -86,7 +86,7 @@ export function device() {
     hole.rotation.y = x < 0 ? -Math.PI / 2 : Math.PI / 2; hole.position.set(x * 1.0005, 0, z)
     g.add(ring, hole)
   }
-  port(-W / 2, 0.42, 0.24); port(-W / 2, -0.38, 0.3); 
+  port(-W / 2, -0.42, 0.22); port(-W / 2, 0.38, 0.3)
   const slot = new Mesh(roundRect(1.72, 0.2, 0.1), new MeshBasicMaterial({ color: 0x070326 }))
   slot.rotation.y = Math.PI / 2; slot.position.x = W / 2 + 0.002
   g.add(slot)

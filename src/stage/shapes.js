@@ -134,7 +134,7 @@ const penTwenty = (s, h, x = 0, y = 0) => {
   p.line(Math.max(0.05, need / Math.abs(Math.sin(a)))).turn(r2, 132)
   p.line(s * 1.55 + R * 0.6)
   const Rx = s * 0.82, tall = h - s - 2 * Rx
-  p.line(s * 0.72, 0.05).turn(Rx, 90, 0.05).line(tall).turn(Rx, 180, 0.15).line(tall, 0.2).turn(Rx, 90, 0.3).line(s * 0.02)
+  p.line(s * 0.72, 0).turn(Rx, 90, -0.03).line(tall, -0.03).turn(Rx, 180, -0.04).line(tall, -0.12).turn(Rx, 90, -0.1).turn(Rx, 60)
   return p
 }
 
@@ -184,12 +184,12 @@ const ring = shape((i, u) => {
     const r = 1.75 + (i - 2) * 0.13, a = -u * TAU * 0.8 + Math.PI / 2
     return [Math.cos(a) * r, Math.sin(a) * r, 0]
   }
-  const k = i - 5, y = 2.6 + k * 0.24
-  return [lerp(-26, 26, u), y + Math.sin(u * 9 + k * 0.1) * 0.35 + 2.4, -9 - k * 0.35]
+  const k = i - 5
+  return [lerp(-26, 26, u), 6 + k * 0.24 + Math.sin(u * 9 + k * 0.1) * 0.35, -9 - k * 0.35]
 })
 /* Fifteen idle lines, slack on the floor. Five still working above them. */
 const idle = shape((i, u) => {
-  if (i < 5) return [lerp(-16, 16, u), 2.35 + (i - 2) * 0.13 + Math.sin(u * 7) * 0.22, -1.5]
+  if (i < 5) return [2.5 + (i - 2) * 0.13 + Math.sin(u * 4) * 0.18, lerp(11, -9, u), -1.2]
   const k = i - 5, h1 = hash(i), h2 = hash(i + 40)
   const a = u * TAU * (1.6 + h1 * 1.3) + h2 * TAU
   const r = 1.2 + h1 * 1.7 + Math.sin(u * TAU * 2 + h2 * 9) * 0.5
@@ -199,8 +199,8 @@ const idle = shape((i, u) => {
 
 /* Both networks plug into the device and leave as one ribbon. */
 const plug = shape((i, u) => {
-  const inA = lineTo([[-24, 5.2, -9], [-13, 3.2, -4], [-6, 1.25, -0.6], [-2.6, 0.12, 0.42], [-1.2, 0, 0.42]])
-  const inB = lineTo([[-24, -4.4, 5], [-13, -2.9, 1.5], [-6, -1.1, -0.2], [-2.6, -0.02, -0.38], [-1.2, 0, -0.38]])
+  const inA = lineTo([[-24, -1.2, -15], [-14, -1.7, -8], [-6.4, -0.75, -2.2], [-2.7, 0.02, -0.38], [-1.2, 0, -0.38]])
+  const inB = lineTo([[-24, -6.6, 6], [-13, -4.2, 3.2], [-6, -1.7, 1.3], [-2.7, -0.06, 0.42], [-1.2, 0, 0.42]])
   const out = lineTo([[0, 0, 0], [1.9, 0, 0], [5.2, 0.35, 0], [11, 1.6, -2.5], [24, 0.4, -9]])
   const split = 0.52
   if (u < split) {
@@ -254,8 +254,8 @@ const play = shape((i, u) => {
 /* Twenty screen frames, one behind the other, like a hall leading to the TV. */
 const hall = (tall) => shape((i, u) => {
   const s = WOVEN[i], q = s / 19
-  const w = 2.62 + (tall ? q * 0.55 : q * 1.5 + q * q * 4.2), h = 1.52 + (tall ? q * 3.4 + q * q * 2.2 : q * 0.95 + q * q * 2.6), r = 0.16 + q * 0.5
-  const z = 0.02 + (tall ? q * 1.6 : q * 1.2 + q * q * 7)
+  const w = 2.62 + (tall ? q * 0.55 : q * 1.5 + q * q * 1.6), h = 1.52 + (tall ? q * 3.4 + q * q * 2.2 : q * 0.95 + q * q * 1.3), r = 0.16 + q * 0.5
+  const z = 0.02 + (tall ? q * 1.6 : q * 1.2 + q * q * 3.4)
   const per = [2 * (w - r), (Math.PI / 2) * r, 2 * (h - r), (Math.PI / 2) * r]
   const tot = (per[0] + per[1] + per[2] + per[3]) * 2
   let d = ((u * 0.9999 + 0.0) % 1) * tot, k = 0
@@ -351,9 +351,19 @@ const two = shape((i, u) => {
   return [x, (five ? 1.7 : -1.05) + k * 0.13 + Math.sin(u * 5 + (five ? 0 : 1.6)) * 0.45, five ? -0.6 : 0.4]
 })
 
+/* Narrow strips laid side by side until they read as one wide cloth. */
+const cloth = shape((i, u) => {
+  const k = WOVEN[i] - 9.5, x = lerp(-12, 12, u)
+  return [x, k * 0.245 + Math.sin(x * 0.5) * 0.35, Math.sin(x * 0.62 + k * 0.1) * 0.9 + Math.cos(k * 0.3 + x * 0.22) * 0.5]
+})
+const strips = shape((i, u) => {
+  const k = WOVEN[i] - 9.5, x = lerp(-15, 15, u)
+  return [x, k * 0.62 + Math.sin(x * 0.4 + k) * 0.2, Math.sin(k * 2.3) * 2.2 + Math.sin(x * 0.5 + k) * 0.5]
+})
+
 export function buildShapes(tall) {
   const eq = equation(tall)
-  const list = { eq: eq.data, ring, idle, plug, tunnel, twenty, play, hall: hall(tall), drift, city, mark, far, two }
+  const list = { eq: eq.data, ring, idle, plug, tunnel, twenty, play, hall: hall(tall), drift, city, mark, far, two, cloth, strips }
   const names = Object.keys(list), data = new Float32Array(names.length * N * M * 4)
   names.forEach((n, i) => data.set(list[n], i * N * M * 4))
   return { data, rows: names.length * N, index: Object.fromEntries(names.map((n, i) => [n, i])), eq }

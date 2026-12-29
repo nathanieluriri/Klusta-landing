@@ -35,12 +35,18 @@ Each page story has two versions: `wide` for computers and `tall` for phones. A 
 - `src/pages/worlds.js`: the colours of each scene.
 - `partials/`: the head, header and footer that all pages share.
 
+## The logo
+
+`brand/` holds four logos: `signal` (in use), `weave`, `knot` and `first` (the original one). To change the logo everywhere, set `BRAND` in `vite.config.js` to another folder name. The header, footer, tab icon and the print on the box all follow it.
+
+The lines also draw the logo in 3D, in `mark` in `src/stage/shapes.js`. That exists for `signal` and `first` only, so `weave` or `knot` would need their own.
+
 ## To replace before launch
 
 - **Get Klusta page:** price, delivery details, and the phone, WhatsApp or shop link. All three are marked placeholders.
 - **Device:** its shape is a concept. Send photos or a 3D file and change `device()` in `src/stage/props.js`.
 - **Apps:** the names Klusta Combine and Klusta Monitor, their screens and their numbers are concepts.
-- **Logo:** `public/logo.svg` and `public/favicon.svg`. The same mark is inline in `partials/`.
+- **Logo:** see below. If you have your own, add it as a new folder in `brand/`.
 - **Speeds:** 5, 15 and about 20 Mbps are shown as an example, not a test result.
 
 ## Motion and small phones

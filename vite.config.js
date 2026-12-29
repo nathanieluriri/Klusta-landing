@@ -3,7 +3,7 @@ import { defineConfig } from 'vite'
 
 const pages = readdirSync('.').filter((f) => f.endsWith('.html'))
 /* signal, weave, knot or first: the folder in brand/ that the whole site uses */
-const BRAND = 'signal'
+const BRAND = process.env.BRAND || 'signal'
 const art = (name) => readFileSync(`brand/${BRAND}/${name}.svg`, 'utf8')
 const part = (name) => readFileSync(`partials/${name}.html`, 'utf8')
   .replace('<!-- brand -->', BRAND).replace('<!-- logo-small -->', () => art('inline-small')).replace('<!-- logo -->', () => art('inline'))
@@ -23,7 +23,7 @@ const partials = {
 
 export default defineConfig({
   base: './',
-  define: { BRAND: JSON.stringify(BRAND) },
+  define: { BRAND: JSON.stringify(BRAND), MARK: JSON.stringify(art('mark-on-light')) },
   plugins: [partials],
   build: { rollupOptions: { input: Object.fromEntries(pages.map((p) => [p.replace('.html', ''), p])) }, chunkSizeWarningLimit: 700, modulePreload: { polyfill: false } },
 })

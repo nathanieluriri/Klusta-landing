@@ -1,6 +1,6 @@
 import {
-  BoxGeometry, CapsuleGeometry, CircleGeometry, Color, CylinderGeometry, ExtrudeGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial,
-  PlaneGeometry, PMREMGenerator, Quaternion, RingGeometry, Scene, Shape, ShapeGeometry, TorusGeometry, Vector3,
+  BoxGeometry, CanvasTexture, CapsuleGeometry, CircleGeometry, Color, CylinderGeometry, ExtrudeGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial,
+  PlaneGeometry, PMREMGenerator, Quaternion, Scene, Shape, ShapeGeometry, SRGBColorSpace, TorusGeometry, Vector3,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { combine, film, monitor } from './screens.js'
@@ -40,6 +40,21 @@ const roundRect = (w, h, r) => {
   return g
 }
 
+/* The logo on the front, drawn from the same file as the rest of the site. */
+function badge(D) {
+  const [x0, y0, w, h] = MARK.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number)
+  const c = document.createElement('canvas'), k = 256 / h
+  c.height = 256; c.width = Math.round(w * k)
+  const x = c.getContext('2d')
+  x.setTransform(k, 0, 0, k, -x0 * k, -y0 * k)
+  for (const [, fill, d] of MARK.matchAll(/fill="([^"]+)" d="([^"]+)"/g)) { x.fillStyle = fill; x.fill(new Path2D(d)) }
+  const map = new CanvasTexture(c)
+  map.colorSpace = SRGBColorSpace; map.anisotropy = 8
+  const m = new Mesh(new PlaneGeometry(0.36 * w / h, 0.36), new MeshStandardMaterial({ map, transparent: true, roughness: 0.4 }))
+  m.position.set(-1.3, 0.12, D / 2 + 0.003)
+  return m
+}
+
 /* Concept device: a small box with twenty ribs, five of them orange. */
 export function device() {
   const g = new Group(), W = 3.5, D = 2.5
@@ -73,18 +88,7 @@ export function device() {
   }
   g.userData.lamps(1, 1, 0)
 
-  const logo = new Group(), ink = mat(INDIGO, 0.4)
-  const bar = (w, h, x, y, a) => { const b = new Mesh(new PlaneGeometry(w, h), ink); b.position.set(x, y, 0); b.rotation.z = a; logo.add(b) }
-  if (BRAND === 'first') { bar(0.1, 0.25, -0.06, 0, 0); bar(0.17, 0.028, 0.065, 0.062, 0.86); bar(0.16, 0.085, 0.072, -0.05, -0.86) } else {
-    bar(0.06, 0.3, -0.08, 0, 0); bar(0.03, 0.048, -0.04, 0, 0)
-    const one = mat(TANGERINE, 0.4), two = mat(0xe85fbe, 0.4)
-    for (const [a, b] of [[0, 0.045], [0.063, 0.108], [0.126, 0.15]]) for (const up of [1, -1]) {
-      const arc = new Mesh(new RingGeometry(a, b, 20, 1, up > 0 ? -Math.PI / 2 : 0, Math.PI / 2), up > 0 ? one : two)
-      arc.position.set(-0.032, up * 0.15, 0); logo.add(arc)
-    }
-  }
-  logo.position.set(-1.3, 0.13, D / 2 + 0.003)
-  g.add(logo)
+  g.add(badge(D))
 
   const port = (x, z, r) => {
     const ring = new Mesh(new TorusGeometry(r, 0.03, 8, 28), mat(DEEP, 0.3))

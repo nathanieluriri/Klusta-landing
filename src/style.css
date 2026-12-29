@@ -86,9 +86,9 @@ html:not(.js) .swap { position: static }
 .meter s.on.five { background: var(--tangerine) }
 .meter.dark s.on.five { background: var(--chalk) }
 
-.sheet { position: relative; background: var(--chalk); color: var(--deep); padding: clamp(72px, 11vw, 150px) var(--gut); border-radius: clamp(28px, 4vw, 64px) }
-.sheet-in { max-width: 1240px; margin: 0 auto; display: grid; gap: clamp(28px, 4vw, 56px) }
-.sheet h2 { max-width: 24ch }
+.sheet { position: relative; background: var(--chalk); color: var(--deep); padding: clamp(64px, 12vh, 140px) var(--gut); border-radius: clamp(28px, 4vw, 64px) }
+.sheet-in { max-width: 1240px; margin: 0 auto; display: grid; gap: clamp(24px, 4.4vh, 52px) }
+.sheet h2 { font-size: clamp(2.1rem, min(1rem + 3.2vw, 8vh), 4.2rem) }
 .try-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(28px, 5vw, 80px); align-items: center }
 .dials { display: grid; gap: 14px }
 .dials label { display: flex; justify-content: space-between; align-items: baseline; font-weight: 620 }

@@ -180,10 +180,15 @@ export class Stage {
     const rooms = this.rooms, above = rooms.find((r) => r.top + r.h > y + 1) || rooms[rooms.length - 1]
     const below = rooms.find((r) => r.top + r.h > y + this.view - 1) || rooms[rooms.length - 1]
     const paint = [this.colours(above, this.y), this.colours(below, this.y)]
-    if (this.blend) paint.forEach((p, i) => { for (const c of PAINT) p[c] = mix(this.blend.paint[i][c], p[c], ease(Math.min(1, this.blend.t))) })
-    this.paint = paint
-    this.shared.uEdge.value = above === below ? -9 : 1 - (below.top - y) / this.h
-    this.shared.uBulge.value = Math.max(-0.05, Math.min(0.05, this.vel * 0.035)) * live
+    let edge = above === below ? -9 : 1 - (below.top - y) / this.h, bulge = Math.max(-0.05, Math.min(0.05, this.vel * 0.035)) * live
+    if (this.blend && this.blend.t < 0.55) {
+      /* A new page rises from the bottom in its own colours. */
+      const q = ease(this.blend.t / 0.55)
+      paint[1] = paint[0]; paint[0] = this.blend.paint[0]
+      edge = q * 1.2 - 0.1; bulge = Math.sin(q * Math.PI) * 0.1
+    } else this.paint = paint
+    this.shared.uEdge.value = edge
+    this.shared.uBulge.value = bulge
     paint.forEach((p, i) => {
       for (const [k, c] of [['uSky0', 'sky0'], ['uSky1', 'sky1'], ['uGlow', 'glow'], ['uGlowAt', 'glowAt']]) this.shared[k].value[i].set(...p[c])
       for (const [k, c] of [['uA', 'a'], ['uB', 'b'], ['uDull', 'dull'], ['uSpark', 'spark'], ['uDeep', 'deep']]) u[k].value[i].set(...p[c])

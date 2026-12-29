@@ -3,21 +3,21 @@ import '@fontsource-variable/archivo/wght.css'
 import './style.css'
 import home from './pages/home.js'
 import how from './pages/how.js'
-import streaming from './pages/streaming.js'
-import apps from './pages/apps.js'
+import setups from './pages/setup.js'
+import plans from './pages/plans.js'
 import story from './pages/story.js'
 import get from './pages/get.js'
 import lost from './pages/lost.js'
-import { dials } from './dials.js'
+import { planner } from './planner.js'
 import fine from '../brand/k.svg?raw'
 import bold from '../brand/k-small.svg?raw'
 
-const scores = { home, how, streaming, apps, story, get, lost }
+const scores = { home, how, setup: setups, plans, story, get, lost }
 const root = document.documentElement, $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)]
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 
-let main, beats = [], swaps = [], ticks = [], stage = null, compile = null, vw = 0, vh = 0, pointer = null, press = false, dirty = true
+let main, beats = [], swaps = [], bars = [], switches = [], tags = [], stage = null, compile = null, vw = 0, vh = 0, pointer = null, press = false, dirty = true
 
 function words(el) {
   let i = 0
@@ -30,7 +30,7 @@ function words(el) {
           if (/^\s+$/.test(part)) { f.append(' '); continue }
           const s = document.createElement('span')
           s.className = 'w'; s.style.setProperty('--i', i++)
-          if (part.startsWith('Klusta')) { el.setAttribute('aria-label', el.textContent); s.innerHTML = '<span class="k-letter">K</span>' + (innerWidth < 860 ? bold : fine).trim(); s.append(part.slice(1)) } else s.textContent = part
+          if (part.startsWith('Klusta') && !el.closest('.plain-k')) { el.setAttribute('aria-label', el.textContent); s.innerHTML = '<span class="k-letter">K</span>' + (innerWidth < 860 ? bold : fine).trim(); s.append(part.slice(1)) } else s.textContent = part
           f.append(s)
         }
         c.replaceWith(f)
@@ -46,14 +46,11 @@ function setup() {
   beats = $$('.beat, .sheet', main).map((el) => ({ el, name: el.dataset.beat, ink: el.dataset.ink, room: el.dataset.room || '', copy: el.classList.contains('beat'), e: -1, x: -1 }))
   beats[beats.length - 1].last = true
   swaps = $$('.swap', main).map((el) => ({ el, of: el.closest('.beat'), at: el.dataset.show.split(' ').map(Number), v: -1 }))
-  const box = $('#meter-ticks')
-  ticks = []
-  if (box) for (let i = 0; i < 20; i++) {
-    const s = document.createElement('s')
-    if (i % 4 === 2) s.className = 'five'
-    box.append(s); ticks.push(s)
-  }
-  if ($('#dials')) dials($('#dials'), $('#weave'))
+  bars = $$('#tally i')
+  switches = $$('[data-net]', main)
+  tags = $$('.tags [data-net]', main)
+  share()
+  if ($('#planner')) planner($('#planner'))
   measure()
 }
 
@@ -92,6 +89,21 @@ function fit() {
   }
 }
 
+/* Visitors can cut a network. The ones left on carry the same stream between them. */
+const nets = [true, true, true]
+function share() {
+  const on = nets.filter(Boolean).length
+  for (const s of switches) {
+    const up = nets[+s.dataset.net]
+    s.setAttribute('aria-checked', up)
+    $('.rate', s).textContent = up ? `${(3000 / on).toLocaleString('en-US')} kbps` : 'Off'
+  }
+  const say = $('#say')
+  if (say) say.textContent = on === 3 ? 'Live at 3,000 kbps. Three networks are sharing the work.' : on ? `Still live at 3,000 kbps. ${on === 2 ? 'Two networks' : 'One network'} took over the rest.` : 'Offline. Switch one back on.'
+  if (stage) stage.user = nets.map((n) => (n ? 0 : 1))
+  dirty = true
+}
+
 let step = 0
 const quality = () => Math.max(0.75, Math.min(devicePixelRatio || 1, vw < 860 ? 2 : 1.75) - step * 0.35)
 let slow = 0, seen = 0
@@ -107,7 +119,7 @@ function paint(y) {
   let ink = 'light', mid = 'light', room = ''
   for (const b of beats) {
     const top = b.top - y
-    if (top <= 44 && top + b.h > 44 && (stage || !b.copy)) { ink = b.ink; room = b.room }
+    if (top <= 44 && top + b.h > 44 ) { ink = b.ink; room = b.room }
     if (top <= vh / 2 && top + b.h > vh / 2) mid = b.ink
     if (!b.copy || calm.matches) continue
     const e = b === beats[0] ? 1 : clamp((vh * 0.62 - top) / (vh * 0.62)), x = b.last ? 0 : clamp((vh * 0.97 - (top + b.h)) / (vh * 0.34))
@@ -138,24 +150,36 @@ function paint(y) {
       s.el.style.transform = `scale(${(0.86 + 0.14 * v + (p > (a + z) / 2 ? (1 - v) * 0.5 : 0)).toFixed(4)})`
     }
   }
-  const meter = $('#meter')
-  if (meter) {
-    const s = stage && stage.now, n = s ? Math.round(clamp((s.litA - 0.2) / 0.6) * 5 + clamp((s.litB - 0.2) / 0.6) * 15) : 20
-    meter.classList.toggle('dark', !!stage && mid === 'dark')
-    meter.classList.toggle('off', foot.top < vh * 0.75 || (stage && stage.tall && !away))
-    if (meter.n !== n) {
-      meter.n = n
-      $('#meter-n').textContent = n
-      const a = s ? s.litA : 1, bb = s ? s.litB : 1
-      ticks.forEach((t, i) => t.classList.toggle('on', (i % 4 === 2 ? a : bb) > 0.5))
+  const tally = $('#tally'), now = stage && stage.now
+  if (tally && now) {
+    const up = stage.carry.map((c) => c > 0.5), sig = up.join()
+    tally.classList.toggle('dark', mid === 'dark')
+    tally.classList.toggle('off', foot.top < vh * 0.75 || y < vh * 0.35 || (stage.tall && !away))
+    if (tally.sig !== sig) {
+      tally.sig = sig
+      tally.classList.toggle('down', !up.some(Boolean))
+      $('b', tally).textContent = up.some(Boolean) ? 'Live' : 'Offline'
+      bars.forEach((t, i) => t.classList.toggle('on', up[i]))
     }
+  }
+  if (tags.length) {
+    const at = stage && stage.tagAt, v = at ? clamp(now.tags * 1.6 - 0.6) : 0
+    /* On phones the tags spread out evenly, so they never sit on each other. */
+    const wide = at && stage.tall ? tags.map((t) => t.offsetWidth) : null, gut = 14
+    const x = wide && [gut + wide[0] / 2, (gut + wide[0] + vw - gut - wide[2]) / 2, vw - gut - wide[2] / 2]
+    tags.forEach((t, i) => {
+      t.style.visibility = v > 0.02 ? 'visible' : 'hidden'
+      if (v <= 0.02) return
+      t.style.opacity = v.toFixed(3)
+      t.style.transform = `translate(${(x ? x[i] : at[i][0]).toFixed(1)}px,${(x ? Math.max(100, at[i][1]) : at[i][1]).toFixed(1)}px) translate(-50%,-50%)`
+    })
   }
 }
 
 /* With reduced motion each section shows one still picture. */
 const rest = (y) => {
   const b = beats.find((q) => q.top <= y + vh / 2 && q.top + q.h > y + vh / 2) || beats[beats.length - 1]
-  return place([b.name, b.name === 'join' ? 0.74 : 0.5])
+  return place([b.name, b.name === 'join' ? 0.8 : 0.5])
 }
 
 let last = 0
@@ -208,6 +232,8 @@ async function go(url, push) {
 }
 
 addEventListener('click', (e) => {
+  const w = e.target.closest('[data-net]')
+  if (w) { nets[+w.dataset.net] = !nets[+w.dataset.net]; share(); return }
   const m = e.target.closest('#menu')
   if (m) {
     const on = root.classList.toggle('open')
@@ -253,6 +279,8 @@ async function start() {
     s.still = calm.matches
     s.size(vw, canvas.clientHeight || vh, quality(), vh)
     stage = s
+    s.onready = () => { dirty = true }
+    share()
     measure()
     score(true)
     s.open()

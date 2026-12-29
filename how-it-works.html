@@ -2,61 +2,54 @@
 <html lang="en-NG">
 <head>
   <!-- head -->
-  <title>How Klusta works: 5 and 15 become about 20</title>
-  <meta name="description" content="Give Klusta two networks, it shares the work between them, and you see one connection. Try it with your own numbers.">
-  <meta property="og:title" content="How Klusta works: 5 and 15 become about 20">
-  <meta property="og:description" content="Give Klusta two networks, it shares the work between them, and you see one connection. Try it with your own numbers.">
+  <title>How Klusta works</title>
+  <meta name="description" content="Klusta shares one live stream across Wi-Fi, Ethernet and mobile data. If one drops, the others keep carrying it.">
+  <meta property="og:title" content="How Klusta works">
+  <meta property="og:description" content="Klusta shares one live stream across Wi-Fi, Ethernet and mobile data. If one drops, the others keep carrying it.">
 </head>
 <body>
   <!-- header -->
   <main id="main" data-page="how" tabindex="-1">
-    <section class="beat hero" data-beat="intro" data-ink="light" style="--h:115;--ht:115">
+    <section class="beat hero" data-beat="intro" data-ink="dark" data-room="paper" style="--h:115;--ht:115">
       <div class="hold"><div class="copy">
-        <h1 data-words>How 5 and 15 become 20.</h1>
+        <h1 data-words>One stream. Every network you have.</h1>
         <p>Three steps, no big grammar.</p>
       </div></div>
     </section>
-    <section class="beat" data-beat="give" data-ink="light" style="--h:150;--ht:135">
+    <section class="beat" data-beat="give" data-ink="light" style="--h:140;--ht:130">
       <div class="hold"><div class="copy">
-        <h2 data-words>Give Klusta two networks.</h2>
-        <p>Say one gives you 5 Mbps and the other gives you 15. On their own, you'd have to choose.</p>
+        <h2 data-words>Connect more than one network.</h2>
+        <p>Wi-Fi, Ethernet, a phone tethered by USB. Two is enough. Use different providers if you can.</p>
       </div></div>
     </section>
-    <section class="beat" data-beat="split" data-ink="light" style="--h:170;--ht:150">
+    <section class="beat" data-beat="split" data-ink="light" style="--h:160;--ht:145">
       <div class="hold"><div class="copy">
-        <h2 data-words>Klusta shares the work.</h2>
-        <p>Part of what you're doing goes through one network. The rest goes through the other. Both at once.</p>
+        <h2 data-words>Klusta shares the stream between them.</h2>
+        <p>Part of your video goes through one network. The rest goes through the others. All at once.</p>
       </div></div>
     </section>
-    <section class="beat" data-beat="one" data-ink="light" style="--h:150;--ht:140">
+    <section class="beat low cut" data-beat="cut" data-ink="dark" data-room="paper" style="--h:150;--ht:150">
       <div class="hold"><div class="copy">
-        <h2 data-words>You see one connection.</h2>
-        <p>Your phone, laptop and TV join Klusta once, and get the strength of both.</p>
-      </div></div>
-    </section>
-    <section class="sheet try" data-beat="try" data-ink="dark" data-room="chalk">
-      <div class="sheet-in">
-        <h2>Try it with your own networks</h2>
-        <div class="try-grid">
-          <form class="dials" id="dials">
-            <label for="na">Network one <output id="na-out">5 Mbps</output></label>
-            <input id="na" type="range" min="1" max="40" value="5" class="ra">
-            <label for="nb">Network two <output id="nb-out">15 Mbps</output></label>
-            <input id="nb" type="range" min="1" max="40" value="15" class="rb">
-            <p class="sum" aria-live="polite">About <b id="sum">20</b> Mbps together</p>
-          </form>
-          <svg id="weave" viewBox="0 0 640 420" role="img" aria-label="Lines from two networks meet and leave as one band"></svg>
+        <h2 data-words>When one drops, the rest carry on.</h2>
+        <div class="aside">
+          <div class="nets" role="group" aria-label="Switch a network on or off">
+            <button type="button" role="switch" aria-checked="true" data-net="0"><span class="net">Wi-Fi</span><span class="rate">1,000 kbps</span><i class="knob" aria-hidden="true"></i></button>
+            <button type="button" role="switch" aria-checked="true" data-net="1"><span class="net">Ethernet</span><span class="rate">1,000 kbps</span><i class="knob" aria-hidden="true"></i></button>
+            <button type="button" role="switch" aria-checked="true" data-net="2"><span class="net">Mobile data</span><span class="rate">1,000 kbps</span><i class="knob" aria-hidden="true"></i></button>
+          </div>
+          <p class="say" id="say" aria-live="polite">Live at 3,000 kbps. Three networks are sharing the work.</p>
+          <p class="fine">Sample numbers. In real life, the networks left on need enough upload speed to carry your stream.</p>
         </div>
-        <p class="fine">This is a simple sum to show the idea. Real speed changes with your networks, your area and the time of day.</p>
-      </div>
-    </section>
-    <section class="beat" data-beat="about" data-ink="dark" data-room="tangerine" style="--h:160;--ht:150">
-      <div class="hold"><div class="copy">
-        <h2 data-words>Why do we keep saying "about"?</h2>
-        <p>Networks rise and fall all day. Klusta adds up what is there at that moment. It can't turn a bad network into a good one. It just stops you wasting the second one.</p>
-        <a class="more" href="./streaming.html">Next, streaming</a>
       </div></div>
     </section>
+    <section class="beat" data-beat="about" data-ink="dark" data-room="mint" style="--h:150;--ht:150">
+      <div class="hold"><div class="copy">
+        <h2 data-words>What Klusta can't do.</h2>
+        <p>It can't make upload speed out of nothing. If the networks left on are too weak for your stream, viewers will feel it. So test with your own networks before the big day.</p>
+        <a class="more" href="./setup.html">Next, choose your setup</a>
+      </div></div>
+    </section>
+    <div class="tally" id="tally" aria-hidden="true"><b>Live</b><span><i></i><i></i><i></i></span></div>
   </main>
   <!-- footer -->
 </body>

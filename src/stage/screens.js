@@ -1,167 +1,102 @@
-import { CanvasTexture, LinearFilter, SRGBColorSpace } from 'three'
-import woven from '../../brand/k-small.svg?raw'
+import { CanvasTexture, LinearFilter, SRGBColorSpace, Texture } from 'three'
+import studio from '../screens/studio.webp'
+import monitor from '../screens/monitor.webp'
+import dash from '../screens/phone.webp'
 
-const INDIGO = '#1f16b8', DEEP = '#0d0847', PINK = '#ffb3e6', TANGERINE = '#ff5b1f', CHALK = '#f6f1ff'
 const FACE = '"Anybody Variable", sans-serif'
 const TAU = Math.PI * 2
+const NAVY = '#101e37', SKY = '#80c1ff', MINT = '#82ebcd', PAPER = '#f2f6fc', BLUE = '#134cc7'
 
-function canvas(w, h) {
-  const k = innerWidth > 860 && devicePixelRatio > 1.4 ? 0.95 : 0.66
-  const c = document.createElement('canvas')
-  c.width = Math.round(w * k); c.height = Math.round(h * k)
-  const t = new CanvasTexture(c)
+/* The real product screens. */
+export const SHOTS = { studio: [studio, 1600 / 1114], monitor: [monitor, 1400 / 1162], phone: [dash, 780 / 1360] }
+export function shot(name) {
+  const t = new Texture(), img = new Image()
   t.colorSpace = SRGBColorSpace
-  t.anisotropy = 4
-  t.generateMipmaps = false
-  t.minFilter = LinearFilter
-  const x = c.getContext('2d')
-  return { c, x, t, frame: (z = 1, dx = 0, dy = 0) => x.setTransform(k * z, 0, 0, k * z, k * dx, k * dy) }
-}
-const text = (x, s, px, py, size, color, weight = 600, align = 'left') => {
-  x.font = `${weight} ${size}px ${FACE}`
-  x.fillStyle = color
-  x.textAlign = align
-  x.fillText(s, px, py)
-}
-const box = (x, a, b, w, h, r, color) => { x.fillStyle = color; x.beginPath(); x.roundRect(a, b, w, h, r); x.fill() }
-const ribbons = [...woven.matchAll(/class="(k-\w+)" d="([^"]+)"/g)].map(([, c, d]) => [c === 'k-one', new Path2D(d)])
-const K_WIDE = +woven.match(/viewBox="0 0 ([\d.]+)/)[1] / 100
-/* The woven K, its foot at px, py. */
-const letter = (x, px, py, h, one, two) => {
-  x.save(); x.translate(px, py - h); x.scale(h / 100, h / 100)
-  for (const [first, p] of ribbons) { x.fillStyle = first ? one : two; x.fill(p) }
-  x.restore()
-}
-const name = (x, rest, px, py, size, ink, one, two) => {
-  letter(x, px, py, size * 0.785, one, two)
-  text(x, 'lusta ' + rest, px + size * (0.785 * K_WIDE + 0.02), py, size, ink, 680)
-}
-const wobble = (t, k) => 0.5 + 0.5 * Math.sin(t * (1.1 + (k % 5) * 0.23) + k * 1.7) * Math.cos(t * 0.6 + k)
-
-function status(x, ink) {
-  text(x, '9:41', 60, 74, 32, ink, 650)
-  box(x, 640, 50, 64, 28, 8, ink)
-  x.globalAlpha = 0.5; box(x, 708, 58, 6, 12, 3, ink); x.globalAlpha = 1
+  t.anisotropy = 8
+  const ready = new Promise((r) => { img.onload = () => { t.image = img; t.needsUpdate = true; r() }; img.onerror = r })
+  img.src = SHOTS[name][0]
+  return { t, ready }
 }
 
-/* Klusta Monitor: how the box is doing. */
-export function monitor() {
-  const s = canvas(780, 1690), { x } = s
-  s.draw = (t) => {
-    s.frame()
-    x.fillStyle = INDIGO; x.fillRect(0, 0, 780, 1690)
-    status(x, CHALK)
-    name(x, 'Monitor', 56, 190, 54, CHALK, TANGERINE, PINK)
-    x.beginPath(); x.arc(70, 238, 10, 0, TAU); x.fillStyle = PINK; x.fill()
-    text(x, 'Your Klusta is on', 96, 250, 32, '#c9beff', 450)
-    const total = 19.4 + wobble(t, 3) * 0.9
-    text(x, total.toFixed(1), 48, 540, 250, CHALK, 700)
-    text(x, 'Mbps right now, both networks', 56, 606, 34, '#c9beff', 450)
-    for (let i = 0; i < 20; i++) {
-      const five = i % 4 === 2, h = 150 + wobble(t * 1.6, i) * 170
-      box(x, 56 + i * 34, 1010 - h, 20, h, 10, five ? TANGERINE : PINK)
-    }
-    const row = (y, name, val, color, k) => {
-      box(x, 40, y, 700, 168, 44, '#2f25d6')
-      box(x, 76, y + 44, 14, 80, 7, color)
-      text(x, name, 122, y + 78, 38, CHALK, 600)
-      text(x, 'Working', 122, y + 122, 30, '#c9beff', 450)
-      text(x, (val + (wobble(t, k) - 0.5) * 0.5).toFixed(1), 700, y + 104, 64, color, 700, 'right')
-    }
-    row(1080, 'Network one', 5, TANGERINE, 5)
-    row(1270, 'Network two', 15, PINK, 8)
-    box(x, 40, 1460, 340, 150, 44, '#2f25d6'); text(x, '4', 76, 1560, 70, CHALK, 700); text(x, 'devices on', 136, 1552, 30, '#c9beff', 450)
-    box(x, 400, 1460, 340, 150, 44, CHALK); text(x, 'Restart', 570, 1550, 36, INDIGO, 650, 'center')
-    s.t.needsUpdate = true
-  }
-  return s
-}
+/* The broadcast: a couple dancing at their party. With no signal it freezes. */
+export function broadcast() {
+  const W = 1024, H = 576, k = innerWidth > 860 && devicePixelRatio > 1.4 ? 1 : 0.75
+  const c = document.createElement('canvas'), tiny = document.createElement('canvas')
+  c.width = W * k; c.height = H * k; tiny.width = 72; tiny.height = 40
+  const x = c.getContext('2d'), y = tiny.getContext('2d')
+  const t = new CanvasTexture(c)
+  t.colorSpace = SRGBColorSpace; t.anisotropy = 4; t.generateMipmaps = false; t.minFilter = LinearFilter
+  const box = (a, b, w, h, r, color) => { x.fillStyle = color; x.beginPath(); x.roundRect(a, b, w, h, r); x.fill() }
+  const dot = (a, b, r, color) => { x.fillStyle = color; x.beginPath(); x.arc(a, b, r, 0, TAU); x.fill() }
+  const path = (color, d) => { x.fillStyle = color; x.fill(new Path2D(d)) }
+  const arm = (x0, y0, x1, y1, x2, y2, w, color) => { x.strokeStyle = color; x.lineWidth = w; x.lineCap = x.lineJoin = 'round'; x.beginPath(); x.moveTo(x0, y0); x.quadraticCurveTo(x1, y1, x2, y2); x.stroke() }
 
-/* Klusta Combine: pick networks and join them. */
-export function combine() {
-  const s = canvas(780, 1690), { x } = s
-  s.draw = (t, on = 1) => {
-    s.frame()
-    x.fillStyle = PINK; x.fillRect(0, 0, 780, 1690)
-    status(x, INDIGO)
-    name(x, 'Combine', 56, 190, 54, INDIGO, '#f0440c', INDIGO)
-    text(x, 'Choose what to join', 56, 250, 32, '#5a3fae', 450)
-    const card = (y, name, v, color, ink) => {
-      box(x, 40, y, 700, 230, 56, color)
-      text(x, name, 84, y + 80, 40, ink, 600)
-      text(x, v, 84, y + 184, 96, ink, 700)
-      text(x, 'Mbps', 84 + (v.length > 1 ? 150 : 92), y + 184, 36, ink, 500)
-      box(x, 566, y + 76, 130, 78, 39, ink)
-      x.beginPath(); x.arc(566 + 39 + 52 * on, y + 115, 29, 0, TAU); x.fillStyle = color; x.fill()
+  const scene = (s) => {
+    const g = x.createLinearGradient(0, 0, 0, H)
+    g.addColorStop(0, '#0d1a33'); g.addColorStop(0.62, '#1b57c9'); g.addColorStop(1, '#0f3a94')
+    x.fillStyle = g; x.fillRect(0, 0, W, H)
+    for (let i = 0; i < 5; i++) {
+      const a = 112 + i * 200, sway = Math.sin(s * 0.7 + i * 1.4) * 130
+      const b = x.createLinearGradient(0, 0, 0, 470)
+      b.addColorStop(0, i % 2 ? '#82ebcdaa' : '#a9d6ffaa'); b.addColorStop(1, '#80c1ff00')
+      x.fillStyle = b; x.beginPath(); x.moveTo(a - 8, 0); x.lineTo(a + 8, 0); x.lineTo(a + 95 + sway, 470); x.lineTo(a - 95 + sway, 470); x.fill()
     }
-    card(300, 'Network one', '5', TANGERINE, '#fff')
-    card(552, 'Network two', '15', INDIGO, '#fff')
-    x.lineCap = 'round'
-    for (let i = 0; i < 20; i++) {
-      const five = i % 4 === 2, a = five ? 150 + (i / 4) * 30 : 250 + i * 19, b = 295 + i * 10
-      x.strokeStyle = five ? TANGERINE : INDIGO; x.lineWidth = 6
-      x.globalAlpha = 0.35 + 0.65 * on
-      x.beginPath(); x.moveTo(a, 782); x.bezierCurveTo(a, 960, b, 900, b, 1090); x.stroke()
-      const q = (t * 0.5 + i * 0.137) % 1, u = 1 - q
-      const px = u * u * u * a + 3 * u * u * q * a + 3 * u * q * q * b + q * q * q * b
-      const py = u * u * u * 782 + 3 * u * u * q * 960 + 3 * u * q * q * 900 + q * q * q * 1090
-      x.fillStyle = CHALK; x.beginPath(); x.arc(px, py, 6, 0, TAU); x.fill()
-    }
-    x.globalAlpha = 1
-    box(x, 40, 1090, 700, 300, 64, CHALK)
-    text(x, 'Joined', 84, 1170, 40, '#5a3fae', 500)
-    text(x, 'About ' + Math.round(5 + 15 * on), 84, 1322, 122, INDIGO, 700)
-    text(x, 'Mbps', 694, 1170, 40, INDIGO, 500, 'right')
-    box(x, 40, 1440, 700, 150, 75, INDIGO)
-    text(x, 'Networks combined', 390, 1530, 42, CHALK, 650, 'center')
-    s.t.needsUpdate = true
-  }
-  return s
-}
+    x.strokeStyle = '#f2f6fc'; x.lineWidth = 7; x.beginPath(); x.arc(512, 330, 236, Math.PI, 0); x.stroke()
+    for (let i = 0; i <= 18; i++) { const a = Math.PI + (i / 18) * Math.PI; dot(512 + Math.cos(a) * 236, 330 + Math.sin(a) * 236, 9 + 2.5 * Math.sin(s * 4 + i), i % 2 ? MINT : PAPER) }
+    x.fillStyle = '#0c2f7c'; x.beginPath(); x.ellipse(512, 484, 470, 62, 0, 0, TAU); x.fill()
+    x.fillStyle = '#2f73e6'; x.beginPath(); x.ellipse(512, 476, 340, 38, 0, 0, TAU); x.fill()
 
-/* A small film made of flat shapes: a bus going home at sunset. */
-export function film(upright) {
-  const s = canvas(upright ? 390 : 1024, upright ? 845 : 576), { x } = s
-  const palm = (px, py, k, sway) => {
-    x.strokeStyle = x.fillStyle = '#2a0f4f'; x.lineWidth = 9 * k; x.lineCap = 'round'
-    x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + 14 * k, py - 90 * k, px + 6 * k + sway, py - 170 * k); x.stroke()
-    for (let i = 0; i < 7; i++) {
-      const a = -Math.PI * (0.02 + i * 0.16), cx = px + 6 * k + sway, cy = py - 170 * k
-      x.lineWidth = 7 * k; x.beginPath(); x.moveTo(cx, cy)
-      x.quadraticCurveTo(cx + Math.cos(a) * 52 * k, cy + Math.sin(a) * 52 * k - 12 * k, cx + Math.cos(a) * 84 * k + sway, cy + Math.sin(a) * 58 * k + 30 * k); x.stroke()
+    const beat = Math.sin(s * 3.2), hop = Math.abs(Math.cos(s * 3.2)) * 9
+    x.save(); x.translate(426 + beat * 8, 474 - hop); x.rotate(beat * 0.045)
+    box(-34, -30, 26, 36, 8, PAPER); box(8, -30, 26, 36, 8, PAPER)
+    path('#f2f6fc', 'M-46 -196 Q0 -222 46 -196 L88 -62 Q44 -30 0 -30 Q-44 -30 -88 -62Z')
+    path('#c7d6ed', 'M-14 -206 Q0 -212 14 -206 L26 -36 Q0 -28 -26 -36Z')
+    path(SKY, 'M-15 -204 L0 -150 L15 -204 L9 -207 L0 -170 L-9 -207Z')
+    arm(-46, -178, -104, -170 - beat * 14, -112, -232 - beat * 22, 30, PAPER); dot(-112, -240 - beat * 22, 13, '#6b3f2a')
+    dot(0, -238, 33, '#6b3f2a')
+    path(BLUE, 'M-35 -246 Q-34 -290 6 -290 Q44 -288 35 -246 Q0 -258 -35 -246Z')
+    x.restore()
+
+    x.save(); x.translate(598 - beat * 8, 474 - (9 - hop)); x.rotate(-beat * 0.045)
+    path(MINT, 'M-34 -168 Q0 -186 34 -168 L42 -112 Q96 -44 74 0 Q0 22 -74 0 Q-96 -44 -42 -112Z')
+    path('#5cc9aa', 'M-42 -112 Q0 -96 42 -112 L45 -103 Q0 -84 -45 -103Z')
+    arm(32, -152, 88, -146 + beat * 12, 100, -204 + beat * 22, 20, '#7a4a30'); arm(-32, -152, -76, -140, -92, -176 - beat * 12, 20, '#7a4a30')
+    box(-9, -190, 18, 26, 6, '#7a4a30'); dot(0, -212, 30, '#7a4a30')
+    path(PAPER, 'M-34 -222 Q-76 -262 -34 -290 Q0 -318 42 -290 Q82 -258 33 -222 Q0 -246 -34 -222Z')
+    path('#c7d6ed', 'M-26 -230 Q-34 -274 22 -296 Q2 -262 26 -230 Q0 -246 -26 -230Z')
+    x.restore()
+
+    for (let i = 0; i < 26; i++) {
+      const f = (s * (0.16 + (i % 5) * 0.03) + i * 0.377) % 1, a = 250 + ((i * 173) % 540) + Math.sin(s * 2 + i) * 26
+      x.save(); x.translate(a, 60 + f * 430); x.rotate(Math.sin(s * 3 + i * 2) * 0.9); x.scale(1, 0.35 + 0.65 * Math.abs(Math.cos(s * 4 + i)))
+      box(-13, -7, 26, 14, 2, i % 3 ? MINT : PAPER); x.restore()
+    }
+    for (let i = 0; i < 9; i++) {
+      const a = 30 + i * 121, up = Math.sin(s * 3.2 + i * 1.9) * 12, tall = 500 + (i % 3) * 16
+      if (i % 2) { arm(a + 34, tall + 60, a + 62, tall + 10, a + 54, tall - 58 + up, 21, '#081226'); if (i % 4 === 1) { box(a + 36, tall - 104 + up, 36, 58, 6, '#081226'); box(a + 40, tall - 99 + up, 28, 47, 3, SKY) } else dot(a + 54, tall - 64 + up, 13, '#081226') }
+      dot(a, tall + 8 + up * 0.3, 36, '#081226'); box(a - 56, tall + 40 + up * 0.3, 112, 80, 36, '#081226')
     }
   }
-  s.draw = (t) => {
-    s.frame()
-    if (upright) {
-      x.fillStyle = DEEP; x.fillRect(0, 0, 390, 845)
-      x.fillStyle = '#5b2bd0'; x.fillRect(0, 0, 390, 220)
-      s.frame(0.86, -250, 170)
+
+  let kept = 0
+  const draw = (now, air = 1) => {
+    const on = air > 0.5
+    if (on) kept = now
+    x.setTransform(k, 0, 0, k, 0, 0)
+    scene(kept)
+    if (!on) {
+      y.drawImage(c, 0, 0, 72, 40)
+      x.imageSmoothingEnabled = false; x.globalAlpha = 0.72; x.drawImage(tiny, 0, 0, W, H); x.globalAlpha = 1; x.imageSmoothingEnabled = true
+      x.fillStyle = '#16233bb8'; x.fillRect(0, 0, W, H)
+      x.lineWidth = 14; x.lineCap = 'round'
+      x.strokeStyle = '#f2f6fc33'; x.beginPath(); x.arc(512, 262, 56, 0, TAU); x.stroke()
+      x.strokeStyle = PAPER; x.beginPath(); x.arc(512, 262, 56, now * 4, now * 4 + 1.5); x.stroke()
+      x.fillStyle = PAPER; x.textAlign = 'center'; x.font = `650 40px ${FACE}`; x.fillText('Waiting for signal', 512, 386)
     }
-    const g = x.createLinearGradient(0, 0, 0, 470)
-    g.addColorStop(0, '#5b2bd0'); g.addColorStop(0.5, '#ff6fae'); g.addColorStop(1, '#ffb13d')
-    x.fillStyle = g; x.fillRect(0, 0, 1024, 576)
-    x.fillStyle = '#fff0c2'; x.beginPath(); x.arc(640, 318, 96, 0, TAU); x.fill()
-    const hill = (y, amp, f, sp, c) => { x.fillStyle = c; x.beginPath(); x.moveTo(0, 576); for (let i = 0; i <= 64; i++) { const u = i * 16 + t * sp; x.lineTo(i * 16, y + Math.sin(u * f) * amp + Math.sin(u * f * 2.3 + 1) * amp * 0.5) } x.lineTo(1024, 576); x.fill() }
-    hill(330, 26, 0.006, 8, '#c94b9b'); hill(376, 22, 0.009, 20, '#8a2f97'); hill(420, 12, 0.012, 42, '#511d78')
-    for (let i = 0; i < 6; i++) palm(((i * 263 + 90 - t * 74) % 1400 + 1400) % 1400 - 160, 456, 0.8 + (i % 3) * 0.2, Math.sin(t * 1.4 + i) * 5)
-    x.fillStyle = '#22093f'; x.fillRect(0, 452, 1024, 124)
-    x.fillStyle = '#6d3a8f'; for (let i = 0; i < 9; i++) x.fillRect(((i * 150 - t * 240) % 1350 + 1350) % 1350 - 150, 512, 70, 7)
-    const bx = 350 + Math.sin(t * 0.5) * 30, by = 372 + Math.sin(t * 9) * 1.6
-    box(x, bx, by, 300, 112, 24, '#ffd9c9'); box(x, bx, by + 58, 300, 54, 14, TANGERINE)
-    for (let i = 0; i < 4; i++) box(x, bx + 20 + i * 60, by + 16, 48, 36, 8, '#3a1470')
-    box(x, bx + 260, by + 16, 30, 40, 8, '#3a1470')
-    for (const w of [62, 238]) { x.fillStyle = '#160529'; x.beginPath(); x.arc(bx + w, by + 112, 27, 0, TAU); x.fill(); x.fillStyle = '#ffd9c9'; x.beginPath(); x.arc(bx + w, by + 112, 11, 0, TAU); x.fill() }
-    x.globalAlpha = 0.3; x.fillStyle = '#fff3c9'; x.beginPath(); x.moveTo(bx + 298, by + 74); x.lineTo(bx + 560, by + 40); x.lineTo(bx + 560, by + 132); x.fill(); x.globalAlpha = 1
-    if (!upright) { x.globalAlpha = 0.82; letter(x, 952, 74, 42, CHALK, CHALK); x.globalAlpha = 1 }
-    if (upright) {
-      s.frame()
-      x.fillStyle = DEEP; x.fillRect(0, 655, 390, 190)
-      text(x, 'Playing on this phone', 28, 712, 23, CHALK, 600)
-      box(x, 28, 738, 334, 8, 4, '#4a43b8'); box(x, 28, 738, 120 + ((t * 6) % 200), 8, 4, TANGERINE)
-      box(x, 178, 772, 12, 38, 4, CHALK); box(x, 202, 772, 12, 38, 4, CHALK)
-    }
-    s.t.needsUpdate = true
+    box(36, 34, on ? 136 : 212, 58, 14, on ? MINT : '#60748e')
+    dot(64, 63, 9 + (on ? Math.sin(now * 5) * 2 : 0), on ? NAVY : PAPER)
+    x.fillStyle = on ? NAVY : PAPER; x.textAlign = 'left'; x.font = `720 34px ${FACE}`; x.fillText(on ? 'LIVE' : 'OFFLINE', 84, 75)
+    t.needsUpdate = true
   }
-  return s
+  return { t, draw }
 }

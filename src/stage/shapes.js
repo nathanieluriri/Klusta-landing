@@ -134,7 +134,7 @@ const penTwenty = (s, h, x = 0, y = 0) => {
   p.line(Math.max(0.05, need / Math.abs(Math.sin(a)))).turn(r2, 132)
   p.line(s * 1.55 + R * 0.6)
   const Rx = s * 0.82, tall = h - s - 2 * Rx
-  p.line(s * 0.72, 0).turn(Rx, 90, -0.03).line(tall, -0.03).turn(Rx, 180, -0.04).line(tall, -0.12).turn(Rx, 90, -0.1).turn(Rx, 60)
+  p.line(s * 0.72, 0).turn(Rx, 90, -0.02).line(tall, -0.02).turn(Rx, 180, -0.03).line(tall, -0.06).turn(Rx, 90, -0.05)
   return p
 }
 

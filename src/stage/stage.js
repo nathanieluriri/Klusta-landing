@@ -5,7 +5,7 @@ import { device, phone, signs, studio, tv } from './props.js'
 const HIDE = { p: [0, 0, 0], r: [0, 0, 0], s: 0 }
 
 export const REST = {
-  shape: 'eq', cam: [0, 0, 14], look: [0, 0, 0], shift: [0, 0], fov: 35, roll: 0, span: 0, spin: [0, 0, 0], move: [0, 0, 0],
+  shape: 'eq', cam: [0, 0, 14], look: [0, 0, 0], shift: [0, 0], fov: 35, roll: 0, span: 0, pack: 1.8, spin: [0, 0, 0], move: [0, 0, 0],
   sky0: '#2a1fd0', sky1: '#1a1199', glow: '#4a35ff', glowAt: [0.5, 0.5, 0.6],
   a: '#ff5b1f', b: '#ffb3e6', dull: '#5b54b0', spark: '#ffffff', deep: '#140b66',
   litA: 1, litB: 1, flow: 0.12, freq: 3, pulse: 0.9, stall: 0, sway: 1, swirl: 0.8, whirl: 0, r: 0.046, fog: [16, 70], curtain: 0, signs: 0, clear: [-0.2, -0.2], hush: 0, par: 0.55,
@@ -80,13 +80,21 @@ export class Stage {
   }
 
   warm() {
+    if (!this.warmed) {
+      this.warmed = true
+      const c = this.strands.curtain, was = c.visible
+      c.visible = true
+      this.renderer.compile(this.scene, this.cam)
+      c.visible = was
+      return true
+    }
     const next = ['tv', 'ph1', 'ph2', 'ph3'].find((n) => !this.props[n] && this.keys.some((k) => k[n].s > 0))
     if (!next) return false
     const o = this.need(next)
     o.userData.ui.draw(0)
     this.renderer.initTexture(o.userData.ui.t)
     this.renderer.compile(o, this.cam, this.scene)
-    o.visible = false
+    o.userData.prime = 3
     return true
   }
 
@@ -168,7 +176,7 @@ export class Stage {
     const soft = 1 - Math.exp(-dt * 5)
     const mx = (this.aim.x - this.ptr.x) * soft, my = (this.aim.y - this.ptr.y) * soft
     this.ptr.x += mx; this.ptr.y += my
-    const stir = dt > 0 ? Math.min(1, Math.hypot(mx, my) / dt * 0.55) : 0
+    const stir = pointer && dt > 0 ? Math.min(1, Math.hypot(mx, my) / dt * 0.55) : 0
     this.pluck += (Math.max(stir, press ? 0.8 : 0) - this.pluck) * (1 - Math.exp(-dt * (stir > this.pluck ? 9 : 2.2)))
     u.uPtr.value.copy(this.ptr); u.uPluck.value = this.pluck * live * (s.sway > 0 ? 1 : 0)
 
@@ -180,7 +188,8 @@ export class Stage {
     let d = at.distanceTo(look)
     if (s.span) {
       const wide = 2 * d * Math.tan((s.fov * Math.PI) / 360) * aspect
-      if (wide < s.span) { at.sub(look).multiplyScalar(s.span / wide).add(look); d = at.distanceTo(look) }
+      const need = this.tall ? Math.max(s.span, s.span * s.pack * aspect) : s.span
+      if (wide < need) { at.sub(look).multiplyScalar(need / wide).add(look); d = at.distanceTo(look) }
     }
     at.x += this.ptr.x * s.par * Math.min(1, d / 10) * live
     at.y += this.ptr.y * s.par * 0.6 * Math.min(1, d / 10) * live
@@ -197,7 +206,13 @@ export class Stage {
 
     for (const name of ['box', 'tv', 'ph1', 'ph2', 'ph3']) {
       const q = s[name]
-      if (q.s < 0.004) { if (this.props[name]) this.props[name].visible = false; continue }
+      if (q.s < 0.004) {
+        const idle = this.props[name]
+        if (!idle) continue
+        idle.visible = idle.userData.prime > 0
+        if (idle.visible) { idle.userData.prime--; idle.position.set(...s.look); idle.scale.setScalar(1e-4) }
+        continue
+      }
       const o = this.need(name)
       o.visible = true
       const bob = name === 'tv' ? 0 : live

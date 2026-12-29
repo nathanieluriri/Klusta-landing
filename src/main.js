@@ -136,7 +136,7 @@ function paint(y) {
 /* With reduced motion each section shows one still picture. */
 const rest = (y) => {
   const b = beats.find((q) => q.top <= y + vh / 2 && q.top + q.h > y + vh / 2) || beats[beats.length - 1]
-  return place([b.name, 0.5])
+  return place([b.name, b.name === 'join' ? 0.74 : 0.5])
 }
 
 let last = 0

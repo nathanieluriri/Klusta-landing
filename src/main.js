@@ -257,6 +257,7 @@ async function start() {
     score(true)
     s.open()
     root.classList.add('ready')
+    weave()
     if ('ResizeObserver' in window) {
       let tall = main.offsetHeight
       new ResizeObserver(() => { if (Math.abs(main.offsetHeight - tall) > 2) { tall = main.offsetHeight; measure(); score(true) } }).observe(document.body)

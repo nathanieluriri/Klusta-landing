@@ -180,7 +180,7 @@ html:not(.js) .swap { position: static }
 @media (max-height: 520px) and (min-aspect-ratio: 85/100) {
   h1, h2 { font-size: clamp(1.7rem, 9.5vh, 2.9rem) }
   .hold { padding-block: 70px 24px }
-  .meter, .low:not(.hero) .copy > p:not(.fine) { display: none }
+  .meter, .tile, .low:not(.hero) .copy > p:not(.fine) { display: none }
   .low .copy { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) }
 }
 @media (prefers-reduced-motion: reduce) {

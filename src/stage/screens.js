@@ -5,13 +5,14 @@ const FACE = '"Anybody Variable", sans-serif'
 const TAU = Math.PI * 2
 
 function canvas(w, h) {
-  const small = innerWidth < 860, k = small ? 0.64 : 1
+  const k = innerWidth > 860 && devicePixelRatio > 1.4 ? 0.95 : 0.66
   const c = document.createElement('canvas')
   c.width = Math.round(w * k); c.height = Math.round(h * k)
   const t = new CanvasTexture(c)
   t.colorSpace = SRGBColorSpace
   t.anisotropy = 4
-  if (small) { t.generateMipmaps = false; t.minFilter = LinearFilter }
+  t.generateMipmaps = false
+  t.minFilter = LinearFilter
   const x = c.getContext('2d')
   return { c, x, t, frame: (z = 1, dx = 0, dy = 0) => x.setTransform(k * z, 0, 0, k * z, k * dx, k * dy) }
 }

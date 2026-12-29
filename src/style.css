@@ -23,7 +23,8 @@ main { transition: opacity 0.28s }
 .leaving main, .leaving .foot { opacity: 0 }
 .foot { transition: opacity 0.28s }
 
-.top { position: fixed; left: 0; right: 0; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; padding: 22px var(--gut); color: var(--chalk); transition: color 0.35s; pointer-events: none }
+.top { position: fixed; left: 0; right: 0; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; padding: 22px var(--gut); color: var(--chalk); transition: color 0.35s, transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); pointer-events: none }
+.top.away:not(:focus-within) { transform: translateY(-110%) }
 .top > * { pointer-events: auto }
 .top.dark { color: var(--deep) }
 .logo { display: flex; align-items: flex-end; gap: 0.08em; text-decoration: none; font: 740 34px/0.72 var(--display); letter-spacing: -0.02em }
@@ -67,7 +68,7 @@ html:not(.ready) .beat[data-ink=dark] { color: var(--chalk) }
 
 .js .w { display: inline-block; opacity: calc((var(--e, 0) * 1.7 - var(--i) * 0.075) * 3.2); transform: translateY(calc(max(0, 1 - (var(--e, 0) * 1.7 - var(--i) * 0.075) * 2.4) * 0.55em)) }
 .js .copy > :not(h1):not(h2) { opacity: calc((var(--e, 0) - 0.62) * 4); transform: translateY(calc(max(0, 1 - (var(--e, 0) - 0.62) * 4) * 26px)) }
-.js .copy { opacity: calc((1 - var(--x, 0)) * 1.6) }
+.js .copy { opacity: calc((1 - var(--x, 0)) * 1.15) }
 
 .ride .hold { justify-content: center; text-align: center }
 .swap { position: absolute; inset: 0 var(--gut); display: grid; place-content: center; font: 740 clamp(2.4rem, 1.2rem + 5vw, 6rem)/0.98 var(--display); font-stretch: 86%; letter-spacing: -0.018em; text-wrap: balance; text-shadow: 0 2px 34px #0b0540cc, 0 1px 8px #0b054099 }
@@ -87,7 +88,7 @@ html:not(.js) .swap { position: static }
 
 .sheet { position: relative; background: var(--chalk); color: var(--deep); padding: clamp(72px, 11vw, 150px) var(--gut); border-radius: clamp(28px, 4vw, 64px) }
 .sheet-in { max-width: 1240px; margin: 0 auto; display: grid; gap: clamp(28px, 4vw, 56px) }
-.sheet h2 { max-width: 15ch }
+.sheet h2 { max-width: 24ch }
 .try-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(28px, 5vw, 80px); align-items: center }
 .dials { display: grid; gap: 14px }
 .dials label { display: flex; justify-content: space-between; align-items: baseline; font-weight: 620 }
@@ -132,7 +133,7 @@ html:not(.js) .swap { position: static }
   h1 { font-size: clamp(2.2rem, min(11.4vw, 6.4vh), 5.4rem) } h2 { font-size: clamp(2rem, min(10.2vw, 5.6vh), 4.9rem) }
   body { font-size: clamp(1.06rem, 2.5vw, 1.6rem) }
   .ride .hold { align-items: center }
-  .meter { right: auto; left: var(--gut); top: 78px; transform: none; grid-template-columns: auto auto; align-items: center }
+  .meter { right: auto; left: var(--gut); top: 28px; transform: none; grid-template-columns: auto auto; align-items: center }
   .meter i { display: flex; gap: 3px; order: -1 }
   .meter s, .meter s.on { width: 5px; height: 13px }
   .meter b { font-size: 1.05rem }

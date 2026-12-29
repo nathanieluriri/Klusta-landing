@@ -2,7 +2,7 @@ import { AFTER_DARK, DRAINED, INDIGO, NIGHT, PINK, TANGERINE, DUSK } from './wor
 
 const wide = [
   { at: ['hero', 0.5], shape: 'eq', ...INDIGO, cam: [-4.6, 1.6, 23.5], look: [0, 0, 0], shift: [0, 0.27], span: 21, spin: [-0.12, -0.2, 0], signs: 1 },
-  { at: ['hero', 0.98], spin: [0.1, 0.32, 0], cam: [4, -1, 21], signs: 0, shift: [0, 0.1] },
+  { at: ['hero', 0.98], spin: [0.1, 0.32, 0], cam: [4, -1, 22], signs: 0, shift: [0, 0.75] },
   { at: ['one', 0.3], shape: 'ring', ...DRAINED, cam: [0, 0.4, 10.5], shift: [0.42, 0], spin: [0, -0.3, 0], litB: 0, whirl: -1.5, stall: 0.75, span: 0 },
   { at: ['one', 0.75], cam: [-1.4, 0.2, 9], spin: [0, -0.55, 0], litA: 0.9, whirl: -0.35 },
   { at: ['two', 0.32], shape: 'idle', whirl: 0, cam: [-2.5, 2.8, 10.5], look: [0, -0.2, 0], spin: [0, 0, 0], shift: [0.36, -0.3], sky0: '#39356e', sky1: '#262152', glow: '#4b4690', stall: 0 },
@@ -33,7 +33,7 @@ const wide = [
 const DOWN = [1.25, -Math.PI / 2, 0]
 const tall = [
   { at: ['hero', 0.5], shape: 'eq', ...INDIGO, cam: [-2, 0, 25], look: [0, 0, 0], shift: [0, 0.22], pack: 2.25, span: 10.6, spin: [-0.1, -0.22, 0], signs: 1 },
-  { at: ['hero', 0.98], spin: [0.15, 0.3, 0], signs: 0 },
+  { at: ['hero', 0.98], spin: [0.15, 0.3, 0], signs: 0, shift: [0, 0.8] },
   { at: ['one', 0.35], shape: 'ring', ...DRAINED, pack: 1.8, cam: [0, 0, 13], shift: [0, 0.3], spin: [-0.35, 0.25, 0], span: 5, litB: 0, whirl: -1.5, stall: 0.75 },
   { at: ['one', 0.7], spin: [-0.6, -0.2, 0], whirl: -0.35 },
   { at: ['two', 0.35], shape: 'idle', clear: [-0.2, 0.36], whirl: 0, cam: [0, 4.4, 9.5], look: [0, 0, 0], shift: [0, 0.3], span: 7, spin: [0, 0.5, 0], sky0: '#39356e', sky1: '#262152', glow: '#4b4690', stall: 0 },

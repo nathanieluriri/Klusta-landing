@@ -1,13 +1,24 @@
-import { BufferAttribute, BufferGeometry, Color, DataTexture, DoubleSide, FloatType, InstancedBufferGeometry, Mesh, NearestFilter, RGBAFormat, ShaderMaterial, Vector2, Vector3 } from 'three'
+import { BufferAttribute, BufferGeometry, DataTexture, DoubleSide, FloatType, InstancedBufferGeometry, Mesh, NearestFilter, RGBAFormat, ShaderMaterial, Vector2, Vector3 } from 'three'
 import { M, N, buildShapes } from './shapes.js'
 
+/* Each section keeps its own colours. The edge between two sections cuts across sky and lines alike. */
 export const SKY = /* glsl */ `
-uniform vec3 uSky0, uSky1, uGlow; uniform vec2 uRes; uniform vec3 uGlowAt;
-vec3 sky(vec2 px){
+uniform vec3 uSky0[2], uSky1[2], uGlow[2], uGlowAt[2]; uniform vec2 uRes; uniform float uEdge, uBulge;
+float under(vec2 px){
   vec2 q = px / uRes;
-  vec3 c = mix(uSky1, uSky0, smoothstep(0.0, 1.0, q.y));
-  vec2 d = (q - uGlowAt.xy) * vec2(uRes.x / uRes.y, 1.0);
-  return mix(c, uGlow, exp(-dot(d, d) / (uGlowAt.z * uGlowAt.z)) * 0.85);
+  float x = q.x * 2.0 - 1.0, e = uEdge + uBulge * (1.0 - x * x);
+  return clamp((e - q.y) * uRes.y + 0.5, 0.0, 1.0);
+}
+vec3 one(vec2 q, vec3 top, vec3 low, vec3 glow, vec3 at){
+  vec3 c = mix(low, top, smoothstep(0.0, 1.0, q.y));
+  vec2 d = (q - at.xy) * vec2(uRes.x / uRes.y, 1.0);
+  return mix(c, glow, exp(-dot(d, d) / (at.z * at.z)) * 0.85);
+}
+vec3 sky(vec2 px){
+  vec2 q = px / uRes; float u = under(px);
+  if (u <= 0.0) return one(q, uSky0[0], uSky1[0], uGlow[0], uGlowAt[0]);
+  vec3 low = one(q, uSky0[1], uSky1[1], uGlow[1], uGlowAt[1]);
+  return u >= 1.0 ? low : mix(one(q, uSky0[0], uSky1[0], uGlow[0], uGlowAt[0]), low, u);
 }`
 
 const MOVE = /* glsl */ `
@@ -68,7 +79,7 @@ void main(){
 const frag = /* glsl */ `
 precision highp float;
 ${SKY}
-uniform vec3 uA, uB, uDull, uSpark; uniform float uLitA, uLitB, uTime, uFlow, uFreq, uPulse, uFog0, uFog1, uStall, uTop, uHush; uniform vec2 uClear;
+uniform vec3 uA[2], uB[2], uDull[2], uSpark[2]; uniform float uLitA, uLitB, uTime, uFlow, uFreq, uPulse, uFog0, uFog1, uStall, uTop, uHush; uniform vec2 uClear;
 in float vV; in vec3 vC; in vec3 vS; in float vU; in float vCov; in float vZ; flat in float vId;
 out vec4 o;
 float h1(float n){ return fract(sin(n * 127.1 + 311.7) * 43758.5453); }
@@ -79,7 +90,9 @@ void main(){
   float x = clamp(vV, -1.0, 1.0);
   vec3 n = normalize(vS * x + vC * sqrt(max(0.0, 1.0 - x * x)));
   float d = 0.5 + 0.5 * dot(n, normalize(vec3(-0.35, 0.85, 0.45)));
-  vec3 base = mix(uDull, five ? uA : uB, lit);
+  float low = under(gl_FragCoord.xy);
+  vec3 own = five ? mix(uA[0], uA[1], low) : mix(uB[0], uB[1], low);
+  vec3 base = mix(mix(uDull[0], uDull[1], low), own, lit);
   vec3 col = base * mix(0.5, 1.06, smoothstep(0.05, 0.95, d));
   col = mix(col, base * base, (1.0 - d) * 0.35);
   float sp = pow(max(dot(n, normalize(vec3(-0.3, 0.9, 0.75))), 0.0), 34.0);
@@ -87,7 +100,7 @@ void main(){
   float stall = five ? uStall : 0.0;
   float f = fract(vU * uFreq - uFlow * (0.8 + 0.4 * h1(vId + 7.0)) * (1.0 - stall) + h1(vId) );
   float pulse = smoothstep(0.72, 0.985, f) * (1.0 - smoothstep(0.985, 1.0, f));
-  col = mix(col, uSpark, pulse * uPulse * lit * (0.55 + 0.45 * (1.0 - x * x)));
+  col = mix(col, mix(uSpark[0], uSpark[1], low), pulse * uPulse * lit * (0.55 + 0.45 * (1.0 - x * x)));
   float fog = smoothstep(uFog0, uFog1, vZ);
   vec3 bg = sky(gl_FragCoord.xy);
   vec2 q = gl_FragCoord.xy / uRes;
@@ -114,14 +127,16 @@ void main(){
 const curtainFrag = /* glsl */ `
 precision highp float;
 ${SKY}
-uniform vec3 uDeep; uniform float uFog0, uFog1, uCurtain;
+uniform vec3 uDeep[2]; uniform float uFog0, uFog1, uCurtain;
 in float vZ; flat in float vId; in float vY; out vec4 o;
 void main(){
   if (uCurtain < 0.01) discard;
   vec3 bg = sky(gl_FragCoord.xy);
-  vec3 c = mix(uDeep, bg, smoothstep(uFog0 * 0.6, uFog1, vZ) * 0.9);
+  vec3 c = mix(mix(uDeep[0], uDeep[1], under(gl_FragCoord.xy)), bg, smoothstep(uFog0 * 0.6, uFog1, vZ) * 0.9);
   o = vec4(mix(bg, c, uCurtain), 1.0);
 }`
+
+export const pair = () => ({ value: [new Vector3(), new Vector3()] })
 
 export class Strands {
   constructor(shared) {
@@ -140,7 +155,7 @@ export class Strands {
       uTex: { value: null }, uFrom: { value: 0 }, uTo: { value: 0 }, uMix: { value: 0 },
       uSway: { value: 1 }, uSwirl: { value: 0.8 }, uSpin: { value: 0 }, uRing: { value: -1 }, uKick: { value: 0 },
       uR: { value: 0.041 }, uPx: { value: 0.001 }, uAspect: { value: 1 }, uPtr: { value: new Vector2(9, 9) }, uPluck: { value: 0 }, uReach: { value: 22 },
-      uA: { value: new Color() }, uB: { value: new Color() }, uDull: { value: new Color() }, uSpark: { value: new Color() }, uDeep: { value: new Color() },
+      uA: pair(), uB: pair(), uDull: pair(), uSpark: pair(), uDeep: pair(),
       uLitA: { value: 1 }, uLitB: { value: 1 }, uFlow: { value: 0 }, uFreq: { value: 3 }, uPulse: { value: 1 }, uStall: { value: 0 },
       uFog0: { value: 14 }, uFog1: { value: 60 }, uCurtain: { value: 0 }, uClear: { value: new Vector2(-1, -1) }, uTop: { value: 0.1 }, uHush: { value: 0 },
     })

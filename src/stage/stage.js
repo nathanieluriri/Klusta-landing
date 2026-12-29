@@ -1,5 +1,5 @@
-import { Color, Group, NeutralToneMapping, PerspectiveCamera, Scene, Vector2, Vector3, WebGLRenderer } from 'three'
-import { Strands, skyQuad } from './strands.js'
+import { Group, NeutralToneMapping, PerspectiveCamera, Scene, Vector2, Vector3, WebGLRenderer } from 'three'
+import { Strands, pair, skyQuad } from './strands.js'
 import { device, phone, signs, studio, tv } from './props.js'
 
 const HIDE = { p: [0, 0, 0], r: [0, 0, 0], s: 0 }
@@ -13,6 +13,7 @@ export const REST = {
 }
 
 const COLOURS = new Set(['sky0', 'sky1', 'glow', 'a', 'b', 'dull', 'spark', 'deep'])
+const PAINT = [...COLOURS, 'glowAt']
 const hex = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255] }
 const mix = (a, b, t) => {
   if (typeof a === 'number') return a + (b - a) * t
@@ -44,7 +45,7 @@ export class Stage {
     this.cam = new PerspectiveCamera(35, 1, 0.05, 160)
     this.shared = {
       uTime: { value: 0 }, uRes: { value: new Vector2(1, 1) },
-      uSky0: { value: new Color() }, uSky1: { value: new Color() }, uGlow: { value: new Color() }, uGlowAt: { value: new Vector3() },
+      uSky0: pair(), uSky1: pair(), uGlow: pair(), uGlowAt: pair(), uEdge: { value: -9 }, uBulge: { value: 0 },
     }
     this.scene.add(skyQuad(this.shared))
     this.strands = new Strands(this.shared)
@@ -98,8 +99,8 @@ export class Stage {
     return true
   }
 
-  size(w, h, dpr) {
-    this.w = w; this.h = h; this.dpr = dpr
+  size(w, h, dpr, view = h) {
+    this.w = w; this.h = h; this.view = view; this.dpr = dpr
     this.renderer.setPixelRatio(dpr)
     this.renderer.setSize(w, h, false)
     this.shared.uRes.value.set(Math.round(w * dpr), Math.round(h * dpr))
@@ -107,9 +108,14 @@ export class Stage {
     if (tall !== this.tall) { this.tall = tall; this.strands.layout(tall) }
   }
 
-  setKeys(keys, y, instant) {
-    if (!instant && this.now) this.blend = { from: this.now, t: 0 }
+  setKeys(keys, y, instant, rooms) {
+    if (!instant && this.now) this.blend = { from: this.now, paint: this.paint, t: 0 }
     this.keys = keys
+    let last = [keys[0]]
+    this.rooms = rooms.map((r) => {
+      const own = keys.filter((k) => k.at[0] === r.name)
+      return { ...r, keys: (last = own.length ? own : [last[last.length - 1]]) }
+    })
     this.y = y
   }
 
@@ -117,7 +123,19 @@ export class Stage {
   open() {
     if (this.still) return
     const s = this.sample(this.y)
-    this.blend = { from: { ...s, from: 'far', to: 'far', m: 0, signs: 0, cam: [s.cam[0] - 6, s.cam[1], s.cam[2] * 0.6] }, t: 0, long: 2.1 }
+    this.blend = { from: { ...s, from: 'far', to: 'far', m: 0, signs: 0, cam: [s.cam[0] - 6, s.cam[1], s.cam[2] * 0.6] }, paint: [0, 0].map(() => this.colours(this.rooms[0], this.y)), t: 0, long: 2.1 }
+  }
+
+  /* Colours belong to a section, so its words always sit on its own ground. */
+  colours(room, y) {
+    const k = room.keys
+    let i = 0
+    while (i < k.length - 2 && y >= k[i + 1].y) i++
+    const a = k[i], b = k[Math.min(i + 1, k.length - 1)]
+    const t = b.y > a.y ? ease(Math.min(1, Math.max(0, (y - a.y) / (b.y - a.y)))) : 0
+    const o = {}
+    for (const c of PAINT) o[c] = mix(a[c], b[c], t)
+    return o
   }
 
   sample(y) {
@@ -159,9 +177,17 @@ export class Stage {
     this.flow += s.flow * dt * (1 + rush * 3.2) * live
     this.whirl += s.whirl * dt * live
     this.shared.uTime.value = this.t * live
-    for (const [k, c] of [['uSky0', s.sky0], ['uSky1', s.sky1], ['uGlow', s.glow]]) this.shared[k].value.setRGB(...c)
-    this.shared.uGlowAt.value.set(...s.glowAt)
-    for (const [k, c] of [['uA', s.a], ['uB', s.b], ['uDull', s.dull], ['uSpark', s.spark], ['uDeep', s.deep]]) u[k].value.setRGB(...c)
+    const rooms = this.rooms, above = rooms.find((r) => r.top + r.h > y + 1) || rooms[rooms.length - 1]
+    const below = rooms.find((r) => r.top + r.h > y + this.view - 1) || rooms[rooms.length - 1]
+    const paint = [this.colours(above, this.y), this.colours(below, this.y)]
+    if (this.blend) paint.forEach((p, i) => { for (const c of PAINT) p[c] = mix(this.blend.paint[i][c], p[c], ease(Math.min(1, this.blend.t))) })
+    this.paint = paint
+    this.shared.uEdge.value = above === below ? -9 : 1 - (below.top - y) / this.h
+    this.shared.uBulge.value = Math.max(-0.05, Math.min(0.05, this.vel * 0.035)) * live
+    paint.forEach((p, i) => {
+      for (const [k, c] of [['uSky0', 'sky0'], ['uSky1', 'sky1'], ['uGlow', 'glow'], ['uGlowAt', 'glowAt']]) this.shared[k].value[i].set(...p[c])
+      for (const [k, c] of [['uA', 'a'], ['uB', 'b'], ['uDull', 'dull'], ['uSpark', 'spark'], ['uDeep', 'deep']]) u[k].value[i].set(...p[c])
+    })
     u.uFrom.value = ix[s.from]; u.uTo.value = ix[s.to]; u.uMix.value = s.m
     u.uLitA.value = s.litA; u.uLitB.value = s.litB
     u.uFlow.value = this.flow; u.uFreq.value = s.freq; u.uPulse.value = s.pulse * live; u.uStall.value = s.stall

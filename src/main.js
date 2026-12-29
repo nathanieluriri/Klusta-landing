@@ -40,6 +40,7 @@ function setup() {
   main = $('#main')
   $$('[data-words]', main).forEach(words)
   beats = $$('.beat, .sheet', main).map((el) => ({ el, name: el.dataset.beat, ink: el.dataset.ink, copy: el.classList.contains('beat'), e: -1, x: -1 }))
+  beats[beats.length - 1].last = true
   swaps = $$('.swap', main).map((el) => ({ el, of: el.closest('.beat'), at: el.dataset.show.split(' ').map(Number), v: -1 }))
   const box = $('#meter-ticks')
   ticks = []
@@ -72,7 +73,7 @@ function score(instant) {
   const keys = compile(stage.tall ? s.tall : s.wide)
   keys.forEach((k) => (k.y = place(k.at)))
   for (let i = 1; i < keys.length; i++) keys[i].y = Math.max(keys[i].y, keys[i - 1].y + 1)
-  stage.setKeys(keys, scrollY, instant)
+  stage.setKeys(keys, scrollY, instant, beats.map(({ name, top, h }) => ({ name, top, h })))
 }
 
 function fit() {
@@ -82,7 +83,7 @@ function fit() {
   vw = w; vh = h
   measure()
   if (stage) {
-    stage.size(w, $('#stage').clientHeight || h, quality())
+    stage.size(w, $('#stage').clientHeight || h, quality(), h)
     score(true)
   }
 }
@@ -93,9 +94,11 @@ let slow = 0, seen = 0
 function watch(ms) {
   if (++seen < 40 || ms > 200) return
   slow = slow * 0.95 + ms * 0.05
-  if (slow > 23 && step < 4) { step++; seen = 0; slow = 0; stage.size(vw, $('#stage').clientHeight || vh, quality()) }
+  if (slow > 23 && step < 4) { step++; seen = 0; slow = 0; stage.size(vw, $('#stage').clientHeight || vh, quality(), vh) }
 }
 
+/* The header leaves on the way down and comes back on the way up. */
+let turn = 0, away = false
 function paint(y) {
   let ink = 'light', mid = 'light'
   for (const b of beats) {
@@ -103,16 +106,22 @@ function paint(y) {
     if (top <= 44 && top + b.h > 44 && (stage || !b.copy)) ink = b.ink
     if (top <= vh / 2 && top + b.h > vh / 2) mid = b.ink
     if (!b.copy || calm.matches) continue
-    const e = b === beats[0] ? 1 : clamp((vh * 0.62 - top) / (vh * 0.62)), x = clamp((vh * 0.62 - (top + b.h)) / (vh * 0.42))
+    const e = b === beats[0] ? 1 : clamp((vh * 0.62 - top) / (vh * 0.62)), x = b.last ? 0 : clamp((vh * 0.97 - (top + b.h)) / (vh * 0.34))
     if (Math.abs(e - b.e) > 0.002) { b.e = e; b.el.style.setProperty('--e', e.toFixed(3)) }
     if (Math.abs(x - b.x) > 0.002) { b.x = x; b.el.style.setProperty('--x', x.toFixed(3)) }
   }
   const foot = $('.foot').getBoundingClientRect()
   if (foot.top <= 44) ink = 'light'
-  $('#top').classList.toggle('dark', ink === 'dark')
+  const top = $('#top')
+  top.classList.toggle('dark', ink === 'dark')
+  if (Math.abs(y - turn) > 24) {
+    away = y > turn && y > vh * 0.5 && !root.classList.contains('open')
+    turn = y
+    top.classList.toggle('away', away)
+  } else if (y < 40 && away) top.classList.toggle('away', (away = false))
   if (!calm.matches) for (const s of swaps) {
     const b = beats.find((q) => q.el === s.of), p = (y + vh / 2 - b.top) / b.h, [a, z] = s.at
-    const v = clamp(Math.min((p - a) / 0.045 + 1, (z - p) / 0.045 + 1))
+    const v = clamp(Math.min((p - a) / 0.04, (z - p) / 0.04))
     if (Math.abs(v - s.v) > 0.004) {
       s.v = v
       s.el.style.opacity = v.toFixed(3)
@@ -123,7 +132,7 @@ function paint(y) {
   if (meter) {
     const s = stage && stage.now, n = s ? Math.round(clamp((s.litA - 0.2) / 0.6) * 5 + clamp((s.litB - 0.2) / 0.6) * 15) : 20
     meter.classList.toggle('dark', !!stage && mid === 'dark')
-    meter.classList.toggle('off', foot.top < vh * 0.75)
+    meter.classList.toggle('off', foot.top < vh * 0.75 || (stage && stage.tall && !away))
     if (meter.n !== n) {
       meter.n = n
       $('#meter-n').textContent = n
@@ -220,7 +229,7 @@ async function start() {
     const canvas = $('#stage'), s = new m.Stage(canvas)
     compile = m.compile
     s.still = calm.matches
-    s.size(vw, canvas.clientHeight || vh, quality())
+    s.size(vw, canvas.clientHeight || vh, quality(), vh)
     stage = s
     measure()
     score(true)

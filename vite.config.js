@@ -1,12 +1,13 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { defineConfig } from 'vite'
 
+/* The site's address, such as https://example.com. Share pictures need it to show in chats and posts. */
+const SITE = ''
+
 const pages = readdirSync('.').filter((f) => f.endsWith('.html'))
-/* signal, weave, knot or first: the folder in brand/ that the whole site uses */
-const BRAND = process.env.BRAND || 'signal'
-const art = (name) => readFileSync(`brand/${BRAND}/${name}.svg`, 'utf8')
+const art = (name) => readFileSync(`brand/${name}.svg`, 'utf8').trim()
 const part = (name) => readFileSync(`partials/${name}.html`, 'utf8')
-  .replace('<!-- brand -->', BRAND).replace('<!-- logo-small -->', () => art('inline-small')).replace('<!-- logo -->', () => art('inline'))
+  .replaceAll('<!-- site -->', SITE || '.').replace('<!-- klusta -->', () => art('klusta')).replace('<!-- klusta-small -->', () => art('klusta-small'))
 
 const partials = {
   name: 'partials',
@@ -23,7 +24,6 @@ const partials = {
 
 export default defineConfig({
   base: './',
-  define: { BRAND: JSON.stringify(BRAND), MARK: JSON.stringify(art('mark-on-light')) },
   plugins: [partials],
   build: { rollupOptions: { input: Object.fromEntries(pages.map((p) => [p.replace('.html', ''), p])) }, chunkSizeWarningLimit: 700, modulePreload: { polyfill: false } },
 })

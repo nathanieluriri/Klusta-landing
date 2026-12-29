@@ -4,6 +4,7 @@ import {
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { combine, film, monitor } from './screens.js'
+import print from '../../brand/print.svg?raw'
 
 const CHALK = 0xfff8f4, DEEP = 0x140b66, INDIGO = 0x1f16b8, PINK = 0xffb3e6, TANGERINE = 0xff5b1f
 
@@ -40,18 +41,18 @@ const roundRect = (w, h, r) => {
   return g
 }
 
-/* The logo on the front, drawn from the same file as the rest of the site. */
+/* The name on the front, drawn from the same file as the rest of the site. */
 function badge(D) {
-  const [x0, y0, w, h] = MARK.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number)
+  const [x0, y0, w, h] = print.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number)
   const c = document.createElement('canvas'), k = 256 / h
   c.height = 256; c.width = Math.round(w * k)
   const x = c.getContext('2d')
   x.setTransform(k, 0, 0, k, -x0 * k, -y0 * k)
-  for (const [, fill, d] of MARK.matchAll(/fill="([^"]+)" d="([^"]+)"/g)) { x.fillStyle = fill; x.fill(new Path2D(d)) }
+  for (const [, fill, d] of print.matchAll(/fill="([^"]+)" d="([^"]+)"/g)) { x.fillStyle = fill; x.fill(new Path2D(d)) }
   const map = new CanvasTexture(c)
   map.colorSpace = SRGBColorSpace; map.anisotropy = 8
-  const m = new Mesh(new PlaneGeometry(0.36 * w / h, 0.36), new MeshStandardMaterial({ map, transparent: true, roughness: 0.4 }))
-  m.position.set(-1.3, 0.12, D / 2 + 0.003)
+  const m = new Mesh(new PlaneGeometry(0.27 * w / h, 0.27), new MeshStandardMaterial({ map, transparent: true, roughness: 0.4 }))
+  m.position.set(-1.08 + 0.135 * w / h, 0.15, D / 2 + 0.003)
   return m
 }
 

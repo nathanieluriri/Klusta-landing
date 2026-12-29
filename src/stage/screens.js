@@ -1,4 +1,5 @@
 import { CanvasTexture, LinearFilter, SRGBColorSpace } from 'three'
+import woven from '../../brand/k-small.svg?raw'
 
 const INDIGO = '#1f16b8', DEEP = '#0d0847', PINK = '#ffb3e6', TANGERINE = '#ff5b1f', CHALK = '#f6f1ff'
 const FACE = '"Anybody Variable", sans-serif'
@@ -23,6 +24,18 @@ const text = (x, s, px, py, size, color, weight = 600, align = 'left') => {
   x.fillText(s, px, py)
 }
 const box = (x, a, b, w, h, r, color) => { x.fillStyle = color; x.beginPath(); x.roundRect(a, b, w, h, r); x.fill() }
+const ribbons = [...woven.matchAll(/class="(k-\w+)" d="([^"]+)"/g)].map(([, c, d]) => [c === 'k-one', new Path2D(d)])
+const K_WIDE = +woven.match(/viewBox="0 0 ([\d.]+)/)[1] / 100
+/* The woven K, its foot at px, py. */
+const letter = (x, px, py, h, one, two) => {
+  x.save(); x.translate(px, py - h); x.scale(h / 100, h / 100)
+  for (const [first, p] of ribbons) { x.fillStyle = first ? one : two; x.fill(p) }
+  x.restore()
+}
+const name = (x, rest, px, py, size, ink, one, two) => {
+  letter(x, px, py, size * 0.785, one, two)
+  text(x, 'lusta ' + rest, px + size * (0.785 * K_WIDE + 0.02), py, size, ink, 680)
+}
 const wobble = (t, k) => 0.5 + 0.5 * Math.sin(t * (1.1 + (k % 5) * 0.23) + k * 1.7) * Math.cos(t * 0.6 + k)
 
 function status(x, ink) {
@@ -38,7 +51,7 @@ export function monitor() {
     s.frame()
     x.fillStyle = INDIGO; x.fillRect(0, 0, 780, 1690)
     status(x, CHALK)
-    text(x, 'Klusta Monitor', 56, 190, 44, CHALK, 650)
+    name(x, 'Monitor', 56, 190, 54, CHALK, TANGERINE, PINK)
     x.beginPath(); x.arc(70, 238, 10, 0, TAU); x.fillStyle = PINK; x.fill()
     text(x, 'Your Klusta is on', 96, 250, 32, '#c9beff', 450)
     const total = 19.4 + wobble(t, 3) * 0.9
@@ -71,7 +84,7 @@ export function combine() {
     s.frame()
     x.fillStyle = PINK; x.fillRect(0, 0, 780, 1690)
     status(x, INDIGO)
-    text(x, 'Klusta Combine', 56, 190, 44, INDIGO, 650)
+    name(x, 'Combine', 56, 190, 54, INDIGO, '#f0440c', INDIGO)
     text(x, 'Choose what to join', 56, 250, 32, '#5a3fae', 450)
     const card = (y, name, v, color, ink) => {
       box(x, 40, y, 700, 230, 56, color)
@@ -140,6 +153,7 @@ export function film(upright) {
     box(x, bx + 260, by + 16, 30, 40, 8, '#3a1470')
     for (const w of [62, 238]) { x.fillStyle = '#160529'; x.beginPath(); x.arc(bx + w, by + 112, 27, 0, TAU); x.fill(); x.fillStyle = '#ffd9c9'; x.beginPath(); x.arc(bx + w, by + 112, 11, 0, TAU); x.fill() }
     x.globalAlpha = 0.3; x.fillStyle = '#fff3c9'; x.beginPath(); x.moveTo(bx + 298, by + 74); x.lineTo(bx + 560, by + 40); x.lineTo(bx + 560, by + 132); x.fill(); x.globalAlpha = 1
+    if (!upright) { x.globalAlpha = 0.82; letter(x, 952, 74, 42, CHALK, CHALK); x.globalAlpha = 1 }
     if (upright) {
       s.frame()
       x.fillStyle = DEEP; x.fillRect(0, 655, 390, 190)

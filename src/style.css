@@ -2,8 +2,13 @@
   --chalk: #fff8f4; --indigo: #1f16b8; --deep: #100755; --pink: #ffb3e6; --tangerine: #ff5b1f;
   --display: 'Anybody Variable', 'Arial Narrow', sans-serif; --text: 'Archivo Variable', system-ui, sans-serif;
   --gut: clamp(20px, 4.4vw, 76px);
+  --one: #ff5b1f; --two: #ffb3e6; --one-deep: #c93a06; --two-deep: #d97fc4;
   color-scheme: dark;
 }
+/* The two ribbons change colour with the ground they sit on. */
+.ready [data-room=pink] { --one: #f0440c; --two: #1f16b8; --one-deep: #c22f00; --two-deep: #120a73 }
+.ready [data-room=tangerine] { --one: #fff8f4; --two: #1f16b8; --one-deep: #ffc9ae; --two-deep: #120a73 }
+[data-room=chalk] { --one: #ff5b1f; --two: #f773c8; --one-deep: #cf3d07; --two-deep: #c74a9d }
 * { box-sizing: border-box; min-width: 0 }
 html { -webkit-text-size-adjust: 100%; background: #1a1199; scrollbar-color: #ffb3e6 #1a1199 }
 body { margin: 0; color: var(--chalk); font: 420 clamp(1.06rem, 0.98rem + 0.35vw, 1.32rem)/1.45 var(--text); overflow-x: clip; -webkit-font-smoothing: antialiased }
@@ -21,6 +26,7 @@ a { color: inherit }
 main, .foot { position: relative; z-index: 1 }
 main { transition: opacity 0.28s }
 .leaving main, .leaving .foot { opacity: 0 }
+.leaving #stage { transition: transform 0.26s }
 .foot { transition: opacity 0.28s }
 
 .top { position: fixed; left: 0; right: 0; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; padding: 22px var(--gut); color: var(--chalk); transition: color 0.35s, transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); pointer-events: none }
@@ -28,8 +34,21 @@ main { transition: opacity 0.28s }
 .top > * { pointer-events: auto }
 .top.dark { color: var(--deep) }
 .logo svg { height: 36px; width: auto; display: block }
-.k-ink { fill: currentColor } .k-one { fill: var(--tangerine) } .k-two { fill: var(--pink) } .k-one-deep { fill: #c93a06 } .k-two-deep { fill: #d97fc4 }
-.dark .logo path { fill: currentColor }
+.k-ink { fill: currentColor } .k-one { fill: var(--one) } .k-two { fill: var(--two) } .k-one-deep { fill: var(--one-deep) } .k-two-deep { fill: var(--two-deep) }
+.k-one, .k-two, .k-one-deep, .k-two-deep { transition: fill 0.35s }
+.js .logo.run .k-one { animation: rise 0.75s cubic-bezier(0.6, 0, 0.2, 1) both }
+.js .logo.run .k-two { animation: fall 0.75s 0.12s cubic-bezier(0.6, 0, 0.2, 1) both }
+@keyframes rise { from { clip-path: inset(100% 0 0 0) } to { clip-path: inset(0) } }
+@keyframes fall { from { clip-path: inset(0 0 100% 0) } to { clip-path: inset(0) } }
+
+/* In headlines the K of Klusta is the woven one. The letter itself stays in the text. */
+.k { display: inline-block; height: 0.785em; width: 0.633em; vertical-align: baseline; margin: 0 0.012em 0 0.02em }
+.k-letter { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.js .k, .js .foot-word { --t: clamp(0, var(--e, 0) * 2.6 - 0.75, 1) }
+.js .k .k-one, .js .foot-word .k-one { clip-path: inset(calc((1 - var(--t)) * 100%) 0 0 0) }
+.js .k .k-two, .js .foot-word .k-two { clip-path: inset(0 0 calc((1 - var(--t)) * 100%) 0) }
+.js .k .k-one-deep, .js .k .k-two-deep, .js .foot-word .k-one-deep, .js .foot-word .k-two-deep { opacity: calc((var(--t) - 0.8) * 5) }
+.tile { width: clamp(56px, 6vw, 88px); height: auto; border-radius: 23%; box-shadow: 0 10px 26px #10075540 }
 .top nav { display: flex; align-items: center; gap: clamp(16px, 2.2vw, 34px); font-weight: 560; font-size: 1rem }
 .top nav a:not(.btn) { text-decoration: none; padding: 10px 0; background: linear-gradient(currentColor, currentColor) 0 80% / 0 2px no-repeat; transition: background-size 0.3s }
 .top nav a:not(.btn):hover, .top nav a[aria-current] { background-size: 100% 2px }
@@ -61,8 +80,9 @@ html:not(.ready) .beat[data-ink=dark] { color: var(--chalk) }
 .more:hover { background-size: 34% 2px }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px }
 .plain { list-style: none; padding: 0; display: grid; gap: 10px; font-size: 1.12em }
-.plain li { padding-left: 34px; position: relative }
-.plain li::before { content: ''; position: absolute; left: 0; top: 0.62em; width: 20px; height: 4px; border-radius: 2px; background: var(--tangerine) }
+.plain li { padding-left: 42px; position: relative }
+.plain li::before { content: ''; position: absolute; left: 0; top: calc(0.725em - 8px); width: 28px; height: 16px; background: url(../brand/twist.svg) center / contain no-repeat }
+.ready [data-room=pink] .plain li::before { background-image: url(../brand/twist-on-pink.svg) }
 .tall-only { display: none }
 
 .js .w { display: inline-block; opacity: calc((var(--e, 0) * 1.7 - var(--i) * 0.075) * 3.2); transform: translateY(calc(max(0, 1 - (var(--e, 0) * 1.7 - var(--i) * 0.075) * 2.4) * 0.55em)) }
@@ -107,7 +127,8 @@ html:not(.js) .swap { position: static }
 .todo dt { font: 700 1.2rem/1.2 var(--display) }
 .todo dd { color: #ffd9f2 }
 
-.foot { background: var(--deep); padding: clamp(56px, 7vw, 100px) var(--gut) 28px; display: grid; gap: 40px; overflow: hidden }
+.foot::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 26px; background: url(../brand/braid.svg) center / 3360px 26px repeat-x }
+.foot { background: var(--deep); padding: clamp(72px, 8vw, 116px) var(--gut) 28px; display: grid; gap: 40px; overflow: hidden }
 .foot-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 32px 60px; flex-wrap: wrap }
 .foot-line { font: 700 clamp(1.7rem, 2.6vw, 2.6rem)/1.02 var(--display); font-stretch: 88%; max-width: 12ch }
 .foot nav { display: grid; grid-template-columns: repeat(2, auto); gap: 4px 48px }
@@ -137,18 +158,22 @@ html:not(.js) .swap { position: static }
   .meter s, .meter s.on { width: 5px; height: 13px }
   .meter b { font-size: 1.05rem }
   .try-grid { grid-template-columns: minmax(0, 1fr) }
+  .tile { width: 52px; margin-bottom: 2px }
 }
 @media (max-width: 860px) {
   .top { padding-block: 18px }
   .menu { display: flex; align-items: center; gap: 10px; background: none; border: 0; color: inherit; font: 650 1.05rem/1 var(--display); padding: 12px 0 12px 12px; cursor: pointer; z-index: 2 }
-  .menu i { width: 26px; height: 14px; border-block: 3px solid currentColor; transition: height 0.25s, transform 0.25s }
-  .menu[aria-expanded=true] i { height: 3px; border-bottom: 0; transform: rotate(-45deg) }
+  .menu i { position: relative; width: 28px; height: 20px }
+  .menu i::before, .menu i::after { content: ''; position: absolute; left: 0; right: 0; top: 8px; height: 4px; background: currentColor; transition: transform 0.3s, background 0.3s, box-shadow 0.3s }
+  .menu i::before { transform: translateY(-5px) } .menu i::after { transform: translateY(5px) }
+  .menu[aria-expanded=true] i::before { transform: rotate(45deg); background: var(--pink) }
+  .menu[aria-expanded=true] i::after { transform: rotate(-45deg); background: var(--tangerine); box-shadow: 0 0 0 2px var(--indigo) }
   .logo { z-index: 2 }
-  .top nav { position: fixed; inset: 0; background: var(--indigo); color: var(--chalk); flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px; padding: 90px var(--gut) 40px; font: 720 clamp(2rem, 9.5vw, 3.4rem)/1.12 var(--display); font-stretch: 88%; visibility: hidden; opacity: 0; transition: opacity 0.25s, visibility 0.25s }
+  .top nav { position: fixed; inset: 0; background: url(../brand/k-ghost.svg) calc(100% + 26vw) calc(100% + 8vh) / auto 78vh no-repeat var(--indigo); color: var(--chalk); flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px; padding: 90px var(--gut) 40px; font: 720 clamp(2rem, 9.5vw, 3.4rem)/1.12 var(--display); font-stretch: 88%; visibility: hidden; opacity: 0; transition: opacity 0.25s, visibility 0.25s }
   .top nav .btn, .top.dark nav .btn { font-size: 1.2rem; margin-top: 22px; padding: 18px 26px; background: var(--tangerine); color: var(--deep) }
   .open .top nav { visibility: visible; opacity: 1 }
   .open .top { color: var(--chalk) }
-  .open .dark .logo .k-one { fill: var(--tangerine) } .open .dark .logo .k-two { fill: var(--pink) }
+  .open .top { --one: #ff5b1f !important; --two: #ffb3e6 !important }
   .open { overflow: hidden }
   .foot nav { grid-template-columns: repeat(2, auto); gap: 2px 32px }
 }
@@ -164,5 +189,6 @@ html:not(.js) .swap { position: static }
   .ride .hold { position: relative; flex-direction: column; gap: 28px }
   .swap { position: static }
   .js .w, .js .copy, .js .copy > :not(h1):not(h2), .js .swap { opacity: 1; transform: none }
-  *, *::before { transition: none !important }
+  .js .k, .js .foot-word { --t: 1 }
+  *, *::before { transition: none !important; animation: none !important }
 }

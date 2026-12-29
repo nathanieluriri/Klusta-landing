@@ -7,9 +7,12 @@ import streaming from './pages/streaming.js'
 import apps from './pages/apps.js'
 import story from './pages/story.js'
 import get from './pages/get.js'
+import lost from './pages/lost.js'
 import { dials } from './dials.js'
+import fine from '../brand/k.svg?raw'
+import bold from '../brand/k-small.svg?raw'
 
-const scores = { home, how, streaming, apps, story, get }
+const scores = { home, how, streaming, apps, story, get, lost }
 const root = document.documentElement, $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)]
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
@@ -26,7 +29,8 @@ function words(el) {
           if (!part) continue
           if (/^\s+$/.test(part)) { f.append(' '); continue }
           const s = document.createElement('span')
-          s.className = 'w'; s.style.setProperty('--i', i++); s.textContent = part
+          s.className = 'w'; s.style.setProperty('--i', i++)
+          if (part.startsWith('Klusta')) { el.setAttribute('aria-label', el.textContent); s.innerHTML = '<span class="k-letter">K</span>' + (innerWidth < 860 ? bold : fine).trim(); s.append(part.slice(1)) } else s.textContent = part
           f.append(s)
         }
         c.replaceWith(f)
@@ -39,7 +43,7 @@ function words(el) {
 function setup() {
   main = $('#main')
   $$('[data-words]', main).forEach(words)
-  beats = $$('.beat, .sheet', main).map((el) => ({ el, name: el.dataset.beat, ink: el.dataset.ink, copy: el.classList.contains('beat'), e: -1, x: -1 }))
+  beats = $$('.beat, .sheet', main).map((el) => ({ el, name: el.dataset.beat, ink: el.dataset.ink, room: el.dataset.room || '', copy: el.classList.contains('beat'), e: -1, x: -1 }))
   beats[beats.length - 1].last = true
   swaps = $$('.swap', main).map((el) => ({ el, of: el.closest('.beat'), at: el.dataset.show.split(' ').map(Number), v: -1 }))
   const box = $('#meter-ticks')
@@ -100,10 +104,10 @@ function watch(ms) {
 /* The header leaves on the way down and comes back on the way up. */
 let turn = 0, away = false
 function paint(y) {
-  let ink = 'light', mid = 'light'
+  let ink = 'light', mid = 'light', room = ''
   for (const b of beats) {
     const top = b.top - y
-    if (top <= 44 && top + b.h > 44 && (stage || !b.copy)) ink = b.ink
+    if (top <= 44 && top + b.h > 44 && (stage || !b.copy)) { ink = b.ink; room = b.room }
     if (top <= vh / 2 && top + b.h > vh / 2) mid = b.ink
     if (!b.copy || calm.matches) continue
     const e = b === beats[0] ? 1 : clamp((vh * 0.62 - top) / (vh * 0.62)), x = b.last ? 0 : clamp((vh * 0.97 - (top + b.h)) / (vh * 0.34))
@@ -111,9 +115,15 @@ function paint(y) {
     if (Math.abs(x - b.x) > 0.002) { b.x = x; b.el.style.setProperty('--x', x.toFixed(3)) }
   }
   const foot = $('.foot').getBoundingClientRect()
-  if (foot.top <= 44) ink = 'light'
+  if (foot.top <= 44) { ink = 'light'; room = '' }
+  /* On phones the last picture leaves with its words, so nothing is read on top of it. */
+  const lift = stage && stage.tall && !root.classList.contains('leaving') ? Math.round(clamp(vh - foot.top, 0, vh * 1.2)) : 0
+  if (lift !== paint.lift) $('#stage').style.transform = (paint.lift = lift) ? `translate3d(0,${-lift}px,0)` : 'none'
+  const word = $('.foot-word'), t = calm.matches ? 1 : clamp((vh - foot.top) / foot.height)
+  if (Math.abs(t - (word.t || 0)) > 0.002) word.style.setProperty('--e', (word.t = t).toFixed(3))
   const top = $('#top')
   top.classList.toggle('dark', ink === 'dark')
+  if (top.dataset.room !== room) top.dataset.room = room
   if (Math.abs(y - turn) > 24) {
     away = y > turn && y > vh * 0.5 && !root.classList.contains('open')
     turn = y
@@ -164,6 +174,15 @@ function loop(now) {
   dirty = false
 }
 
+/* The header's K weaves itself again. */
+function weave() {
+  const l = $('.logo')
+  l.classList.remove('run')
+  void l.offsetWidth
+  l.classList.add('run')
+}
+$('.logo').addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') weave() })
+
 /* Moving between pages keeps the lines alive: they fly from one page's shape to the next. */
 let here = location.pathname
 async function go(url, push) {
@@ -183,6 +202,7 @@ async function go(url, push) {
     score(false)
     setTimeout(warm, 1600)
     root.classList.remove('leaving')
+    weave()
     $('#main').focus({ preventScroll: true })
   } catch { location.href = url }
 }

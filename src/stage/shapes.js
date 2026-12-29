@@ -320,35 +320,27 @@ const city = shape((i, u) => {
   return [x, -1.7 + y + k * 0.16, depth]
 })
 
-const firstMark = (() => {
-  const h = 5.6, stem = 2.0, jx = stem + 0.02, jy = h * 0.5
+/* The woven K. Five lines rise from the foot to the arm, fifteen fall from the top to the leg, and they pass over and under each other. */
+const mark = (() => {
+  const h = 6.4, W = 1.68, turn = Math.PI / 5, R = 0.98, bend = 0.96, left = -2.57, x0 = left + W / 2
+  const group = W / 3, sin = Math.sin(turn), cos = Math.cos(turn), leg = h / 2 - bend
+  const offset = (i) => (i < 5 ? (i - 2) * 0.325 : (Math.floor((i - 5) / 5) - 1) * group + ((i - 5) % 5 - 2) * 0.092)
+  const beat = (v) => clamp(Math.cos(Math.PI * v) * 1.7, -1, 1)
+  const cx = x0 + R, cy = bend
   return shape((i, u) => {
-    const slot = WOVEN[i]
-    const ox = -2.5, oy = -h / 2
-    if (u < 0.46) return [ox + (slot + 0.5) * G, oy + (u / 0.46) * h, 0]
-    if (u < 0.485) return [ox + stem, oy + jy, 0, 0]
-    const t = (u - 0.485) / 0.515
-    const five = i < 5, n = five ? 5 : 15, k = (five ? i : i - 5) - (n - 1) / 2
-    const a = five ? 0.86 : -0.86
-    const nx = -Math.sin(a), ny = Math.cos(a), off = k * G
-    const sx = jx + 0.05, cy = jy + (five ? 0.5 : -0.1)
-    const x0 = sx, y0 = cy + ny * off - (nx * off) * Math.tan(a)
-    const end = five ? h : 0
-    const len = (end - y0) / Math.sin(a)
-    return [ox + x0 + Math.cos(a) * len * t, oy + y0 + Math.sin(a) * len * t, 0]
+    const five = i < 5, o = offset(i), r = R - o, arc = r * turn
+    const ex = cx - r * cos, ey = cy - r * sin, run = (ey + h / 2) / cos
+    const s = u * (leg + arc + run)
+    let x = x0 + o, y = h / 2 - s
+    if (s > leg + arc) { const d = s - leg - arc; x = ex + d * sin; y = ey - d * cos } else if (s > leg) { const a = (s - leg) / r; x = cx - r * Math.cos(a); y = cy - r * Math.sin(a) }
+    /* where this point sits across the other ribbon, which is the mirror image of this one */
+    const my = -y, mx = (x - cx) * cos + (my - cy) * sin
+    const across = x > cx - R * 1.02 && my < cy ? mx + R : 9
+    const near = smooth((1.25 - Math.abs(across)) * 2.4)
+    const z = five ? -beat(across / group) * (i % 2 ? 1 : -1) : beat(across / 0.325) * (Math.floor((i - 5) / 5) % 2 ? 1 : -1)
+    return [x, five ? -y : y, z * near * 0.14, five ? 2.3 : 1]
   })
 })()
-
-/* The mark: a stem of twenty, a signal of five above and a signal of fifteen below. */
-const mark = BRAND === 'first' ? firstMark : shape((i, u) => {
-  const h = 6.4, w = 0.078, left = -2.6, foot = left + 20 * w + 0.22
-  if (u < 0.36) return [left + (WOVEN[i] + 0.5) * w, -h / 2 + (u / 0.36) * h, 0]
-  if (u < 0.385) return [foot, 0, 0, 0]
-  const five = i < 5, a = ((u - 0.385) / 0.615) * Math.PI / 2
-  const r = five ? 0.7 + i * 0.73 : 0.42 + (i - 5) * 0.229
-  const x = foot + Math.sin(a) * r, y = h / 2 - Math.cos(a) * r
-  return [x, five ? y : -y, five ? 0.12 : 0]
-})
 
 const far = shape((i, u) => {
   const k = WOVEN[i] - 9.5

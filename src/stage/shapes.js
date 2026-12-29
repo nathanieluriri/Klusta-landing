@@ -320,8 +320,7 @@ const city = shape((i, u) => {
   return [x, -1.7 + y + k * 0.16, depth]
 })
 
-/* The mark: a stem of twenty, one arm of five, one leg of fifteen. */
-const mark = (() => {
+const firstMark = (() => {
   const h = 5.6, stem = 2.0, jx = stem + 0.02, jy = h * 0.5
   return shape((i, u) => {
     const slot = WOVEN[i]
@@ -339,6 +338,17 @@ const mark = (() => {
     return [ox + x0 + Math.cos(a) * len * t, oy + y0 + Math.sin(a) * len * t, 0]
   })
 })()
+
+/* The mark: a stem of twenty, a signal of five above and a signal of fifteen below. */
+const mark = BRAND === 'first' ? firstMark : shape((i, u) => {
+  const h = 6.4, w = 0.078, left = -2.6, foot = left + 20 * w + 0.22
+  if (u < 0.36) return [left + (WOVEN[i] + 0.5) * w, -h / 2 + (u / 0.36) * h, 0]
+  if (u < 0.385) return [foot, 0, 0, 0]
+  const five = i < 5, a = ((u - 0.385) / 0.615) * Math.PI / 2
+  const r = five ? 0.7 + i * 0.73 : 0.42 + (i - 5) * 0.229
+  const x = foot + Math.sin(a) * r, y = h / 2 - Math.cos(a) * r
+  return [x, five ? y : -y, five ? 0.12 : 0]
+})
 
 const far = shape((i, u) => {
   const k = WOVEN[i] - 9.5

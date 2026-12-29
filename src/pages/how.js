@@ -9,7 +9,7 @@ const wide = [
   { at: ['split', 0.85], cam: [-3.6, 2.4, 7], look: [-0.4, 0, 0], spin: [0, -0.35, 0] },
   { at: ['cut', 0.25], ...machine.wide, ...DAY, tags: 1, play: 1, par: 0.4, halo: 0.34, swirl: 1.4, shift: [0, 0], span: 0, box: { p: [-2, 6, -2], s: 0 } },
   { at: ['cut', 0.82] },
-  { at: ['about', 0.3], shape: 'cloth', ...MINT, hold: 0, tags: 0, play: 0, tv: { p: [9, 0, -8], s: 0 }, cam: [-3, 0.4, 9], look: [0, 0, 0], span: 0, clear: [0.44, -0.2], shift: [0.38, 0], spin: [0, -0.7, 0], sway: 2.2, pulse: 0.4, fog: [14, 50], r: 0.09 },
+  { at: ['about', 0.3], shape: 'cloth', ...MINT, hold: 0, tags: 0, ui: 0, play: 0, tv: { p: [9, 0, -8], s: 0 }, cam: [-3, 0.4, 9], look: [0, 0, 0], span: 0, clear: [0.44, -0.2], shift: [0.38, 0], spin: [0, -0.7, 0], sway: 2.2, pulse: 0.4, fog: [14, 50], r: 0.09 },
   { at: ['about', 0.9], cam: [1, 1, 8.6], spin: [0.2, -0.35, 0] },
 ]
 const DOWN = [1.25, -Math.PI / 2, 0]
@@ -21,7 +21,7 @@ const tall = [
   { at: ['split', 0.85], cam: [1.2, 1.6, 10], spin: [1.0, -1.4, 0] },
   { at: ['cut', 0.25], ...machine.tall, ...DAY, tags: 1, play: 1, par: 0.4, halo: 0.34, swirl: 1.4, shift: [0, 0], span: 0, box: { p: [-2, 6, -2], s: 0 } },
   { at: ['cut', 0.82] },
-  { at: ['about', 0.35], shape: 'cloth', ...MINT, hold: 0, tags: 0, play: 0, tv: { p: [0, 8, -8], s: 0 }, cam: [0, 0, 10], look: [0, 0, 0], shift: [0, 0.4], clear: [-0.2, 0.5], spin: [0.2, -0.5, 0.25], sway: 2.2, pulse: 0.4, fog: [20, 60], r: 0.09, span: 6 },
+  { at: ['about', 0.35], shape: 'cloth', ...MINT, hold: 0, tags: 0, ui: 0, play: 0, tv: { p: [0, 8, -8], s: 0 }, cam: [0, 0, 10], look: [0, 0, 0], shift: [0, 0.4], clear: [-0.2, 0.5], spin: [0.2, -0.5, 0.25], sway: 2.2, pulse: 0.4, fog: [20, 60], r: 0.09, span: 6 },
   { at: ['about', 0.9], spin: [-0.2, 0.4, 0.1] },
 ]
 export default { wide, tall }

@@ -1,0 +1,185 @@
+import { BufferAttribute, BufferGeometry, Color, DataTexture, DoubleSide, FloatType, InstancedBufferGeometry, Mesh, NearestFilter, RGBAFormat, ShaderMaterial, Vector2, Vector3 } from 'three'
+import { M, N, buildShapes } from './shapes.js'
+
+export const SKY = /* glsl */ `
+uniform vec3 uSky0, uSky1, uGlow; uniform vec2 uRes; uniform vec3 uGlowAt;
+vec3 sky(vec2 px){
+  vec2 q = px / uRes;
+  vec3 c = mix(uSky1, uSky0, smoothstep(0.0, 1.0, q.y));
+  vec2 d = (q - uGlowAt.xy) * vec2(uRes.x / uRes.y, 1.0);
+  return mix(c, uGlow, exp(-dot(d, d) / (uGlowAt.z * uGlowAt.z)) * 0.85);
+}`
+
+const MOVE = /* glsl */ `
+uniform highp sampler2D uTex;
+uniform float uFrom, uTo, uMix, uTime, uSway, uSwirl, uSpin, uKick;
+uniform float uRing;
+float h1(float n){ return fract(sin(n * 127.1 + 311.7) * 43758.5453); }
+vec4 raw(float j, float s, float id){ return texelFetch(uTex, ivec2(int(clamp(j, 0.0, ${M - 1}.0)), int(s) * ${N} + int(id)), 0); }
+vec4 at(float j, float id){
+  float u = j / ${M - 1}.0;
+  float lag = 0.42 * (h1(id) * 0.45 + u * 0.55);
+  float m = clamp((uMix * 1.42 - lag), 0.0, 1.0);
+  m = m * m * m * (m * (m * 6.0 - 15.0) + 10.0);
+  vec4 a = raw(j, uFrom, id), b = raw(j, uTo, id);
+  if (id < 4.5) {
+    float c = cos(uSpin), s = sin(uSpin);
+    mat2 q = mat2(c, s, -s, c);
+    if (uFrom == uRing) a.xy = q * a.xy;
+    if (uTo == uRing) b.xy = q * b.xy;
+  }
+  vec4 p = mix(a, b, m);
+  float bump = m * (1.0 - m) * 4.0;
+  p.xyz += bump * uSwirl * vec3(sin(u * 5.0 + id * 0.31), cos(u * 4.0 + id * 0.23), sin(u * 6.5 + id * 0.4) * 1.5);
+  p.xyz += uSway * vec3(0.05 * sin(p.y * 0.7 + uTime * 0.8), 0.09 * sin(p.x * 0.55 + uTime * 0.9 + p.z * 0.2), 0.16 * sin(p.x * 0.42 + p.y * 0.35 - uTime * 0.7));
+  p.y += uKick * sin(u * 60.0 - uTime * 22.0 + id * 0.7) * 0.06;
+  return p;
+}`
+
+const vert = /* glsl */ `
+${MOVE}
+uniform float uR, uPx, uAspect, uPluck, uReach;
+uniform vec2 uPtr;
+out float vV; out vec3 vC; out vec3 vS; out float vU; out float vCov; out float vZ; flat out float vId;
+void main(){
+  float j = position.x, id = float(gl_InstanceID);
+  vec4 p = at(j, id), q0 = at(j - 1.0, id), q1 = at(j + 1.0, id);
+  vec3 v = (modelViewMatrix * vec4(p.xyz, 1.0)).xyz;
+  vec3 T = mat3(modelViewMatrix) * (q1.xyz - q0.xyz);
+  vec3 c = -normalize(v);
+  vec3 s = cross(normalize(T + 1e-6), c);
+  float sl = length(s);
+  s = sl > 1e-4 ? s / sl : vec3(0.0, 1.0, 0.0);
+  float px = max(-v.z, 0.01) * uPx, w = min(p.w, min(q0.w, q1.w));
+  float r = uR * w, rr = max(r, px * 0.6 * step(0.01, w));
+  vCov = rr > 0.0 ? clamp(r / rr, 0.0, 1.0) : 0.0;
+  if (uPluck > 0.001) {
+    vec4 cp = projectionMatrix * vec4(v, 1.0);
+    vec2 d = cp.xy / max(cp.w, 0.01) - uPtr; d.x *= uAspect;
+    float f = exp(-dot(d, d) * uReach) * uPluck;
+    v.xy += normalize(d + 1e-4) * f * min(-v.z, 16.0) * 0.055;
+    v.z += f * 0.35;
+  }
+  v += s * position.y * rr;
+  vV = position.y; vS = s; vC = c; vU = j / ${M - 1}.0; vZ = -v.z; vId = id;
+  gl_Position = projectionMatrix * vec4(v, 1.0);
+}`
+
+const frag = /* glsl */ `
+precision highp float;
+${SKY}
+uniform vec3 uA, uB, uDull, uSpark; uniform float uLitA, uLitB, uTime, uFlow, uFreq, uPulse, uFog0, uFog1, uStall;
+in float vV; in vec3 vC; in vec3 vS; in float vU; in float vCov; in float vZ; flat in float vId;
+out vec4 o;
+float h1(float n){ return fract(sin(n * 127.1 + 311.7) * 43758.5453); }
+void main(){
+  if (vCov < 0.02) discard;
+  bool five = vId < 4.5;
+  float lit = five ? uLitA : uLitB;
+  float x = clamp(vV, -1.0, 1.0);
+  vec3 n = normalize(vS * x + vC * sqrt(max(0.0, 1.0 - x * x)));
+  float d = 0.5 + 0.5 * dot(n, normalize(vec3(-0.35, 0.85, 0.45)));
+  vec3 base = mix(uDull, five ? uA : uB, lit);
+  vec3 col = base * mix(0.5, 1.06, smoothstep(0.05, 0.95, d));
+  col = mix(col, base * base, (1.0 - d) * 0.35);
+  float sp = pow(max(dot(n, normalize(vec3(-0.3, 0.9, 0.75))), 0.0), 34.0);
+  col += sp * 0.32 * mix(0.35, 1.0, lit);
+  float stall = five ? uStall : 0.0;
+  float f = fract(vU * uFreq - uFlow * (0.8 + 0.4 * h1(vId + 7.0)) * (1.0 - stall) + h1(vId) );
+  float pulse = smoothstep(0.72, 0.985, f) * (1.0 - smoothstep(0.985, 1.0, f));
+  col = mix(col, uSpark, pulse * uPulse * lit * (0.55 + 0.45 * (1.0 - x * x)));
+  float fog = smoothstep(uFog0, uFog1, vZ);
+  vec3 bg = sky(gl_FragCoord.xy);
+  col = mix(col, bg, clamp(fog, 0.0, 1.0));
+  o = vec4(mix(bg, col, vCov), 1.0);
+}`
+
+const curtainVert = /* glsl */ `
+${MOVE}
+out float vZ; flat out float vId; out float vY;
+void main(){
+  float id = float(gl_InstanceID);
+  vec4 p = at(position.x, id);
+  vY = position.y;
+  p.y -= position.y * 9.0; p.z -= 0.03;
+  vec4 v = modelViewMatrix * vec4(p.xyz, 1.0);
+  vZ = -v.z; vId = id;
+  gl_Position = projectionMatrix * v;
+}`
+const curtainFrag = /* glsl */ `
+precision highp float;
+${SKY}
+uniform vec3 uDeep; uniform float uFog0, uFog1, uCurtain;
+in float vZ; flat in float vId; in float vY; out vec4 o;
+void main(){
+  if (uCurtain < 0.01) discard;
+  vec3 bg = sky(gl_FragCoord.xy);
+  vec3 c = mix(uDeep, bg, smoothstep(uFog0 * 0.6, uFog1, vZ) * 0.9);
+  o = vec4(mix(bg, c, uCurtain), 1.0);
+}`
+
+export class Strands {
+  constructor(shared) {
+    this.geo = new InstancedBufferGeometry()
+    const pos = new Float32Array(M * 2 * 3), idx = []
+    for (let j = 0; j < M; j++) {
+      pos.set([j, -1, 0, j, 1, 0], j * 6)
+      if (j < M - 1) idx.push(j * 2, j * 2 + 1, j * 2 + 2, j * 2 + 2, j * 2 + 1, j * 2 + 3)
+    }
+    this.geo.setAttribute('position', new BufferAttribute(pos, 3))
+    this.geo.setIndex(idx)
+    this.geo.instanceCount = N
+
+    const u = (this.u = {
+      ...shared,
+      uTex: { value: null }, uFrom: { value: 0 }, uTo: { value: 0 }, uMix: { value: 0 },
+      uSway: { value: 1 }, uSwirl: { value: 0.8 }, uSpin: { value: 0 }, uRing: { value: -1 }, uKick: { value: 0 },
+      uR: { value: 0.041 }, uPx: { value: 0.001 }, uAspect: { value: 1 }, uPtr: { value: new Vector2(9, 9) }, uPluck: { value: 0 }, uReach: { value: 22 },
+      uA: { value: new Color() }, uB: { value: new Color() }, uDull: { value: new Color() }, uSpark: { value: new Color() }, uDeep: { value: new Color() },
+      uLitA: { value: 1 }, uLitB: { value: 1 }, uFlow: { value: 0 }, uFreq: { value: 3 }, uPulse: { value: 1 }, uStall: { value: 0 },
+      uFog0: { value: 14 }, uFog1: { value: 60 }, uCurtain: { value: 0 },
+    })
+    const make = (v, f) => {
+      const m = new Mesh(this.geo, new ShaderMaterial({ uniforms: u, vertexShader: v, fragmentShader: f, side: DoubleSide, glslVersion: '300 es' }))
+      m.frustumCulled = false
+      return m
+    }
+    this.mesh = make(vert, frag)
+
+    const cg = new InstancedBufferGeometry(), cp = new Float32Array(M * 2 * 3)
+    for (let j = 0; j < M; j++) cp.set([j, 0, 0, j, 1, 0], j * 6)
+    cg.setAttribute('position', new BufferAttribute(cp, 3))
+    cg.setIndex(idx)
+    cg.instanceCount = N
+    this.curtain = new Mesh(cg, new ShaderMaterial({ uniforms: u, vertexShader: curtainVert, fragmentShader: curtainFrag, side: DoubleSide, glslVersion: '300 es' }))
+    this.curtain.frustumCulled = false
+    this.curtain.visible = false
+  }
+  layout(tall) {
+    const s = buildShapes(tall)
+    this.index = s.index
+    this.u.uRing.value = s.index.ring
+    this.eq = s.eq
+    this.u.uTex.value?.dispose()
+    const t = new DataTexture(s.data, M, s.rows, RGBAFormat, FloatType)
+    t.minFilter = t.magFilter = NearestFilter
+    t.needsUpdate = true
+    this.u.uTex.value = t
+  }
+}
+
+export function skyQuad(shared) {
+  const g = new BufferGeometry()
+  g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3))
+  const m = new Mesh(g, new ShaderMaterial({
+    uniforms: shared, depthTest: false, depthWrite: false, glslVersion: '300 es',
+    vertexShader: 'void main(){ gl_Position = vec4(position.xy, 1.0, 1.0); }',
+    fragmentShader: `precision highp float; ${SKY} out vec4 o;
+    void main(){ vec3 c = sky(gl_FragCoord.xy);
+      float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+      o = vec4(c + (n - 0.5) / 255.0, 1.0); }`,
+  }))
+  m.frustumCulled = false
+  m.renderOrder = -10
+  return m
+}

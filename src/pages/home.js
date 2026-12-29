@@ -1,0 +1,53 @@
+import { AFTER_DARK, DRAINED, INDIGO, NIGHT, PINK, TANGERINE, DUSK } from './worlds.js'
+
+const wide = [
+  { at: ['hero', 0.5], shape: 'eq', ...INDIGO, cam: [-4.6, 1.6, 21], look: [0, 0, 0], shift: [0, 0.26], span: 21, spin: [-0.12, -0.2, 0], signs: 1 },
+  { at: ['hero', 0.98], spin: [0.1, 0.32, 0], cam: [4, -1, 21], signs: 0, shift: [0, 0.1] },
+  { at: ['one', 0.3], shape: 'ring', ...DRAINED, cam: [0, 0.4, 10.5], shift: [0.42, 0], spin: [0, -0.3, 0], litB: 0, whirl: -1.5, stall: 0.75, span: 0 },
+  { at: ['one', 0.75], cam: [-1.4, 0.2, 9], spin: [0, -0.55, 0], litA: 0.9, whirl: -0.35 },
+  { at: ['two', 0.32], shape: 'idle', whirl: 0, cam: [-2.5, 2.4, 9.5], look: [0, -0.2, 0], spin: [0, 0, 0], shift: [0.34, 0.02], sky0: '#39356e', sky1: '#262152', glow: '#4b4690', stall: 0 },
+  { at: ['two', 0.75], cam: [2.2, 1.6, 8.2], spin: [0, 0.35, 0] },
+  { at: ['klusta', 0.28], shape: 'plug', ...NIGHT, cam: [-3.4, 3.6, 10.5], look: [0.1, 0, 0], shift: [0.24, -0.05], spin: [0, 0, 0], box: { p: [0, 0, 0], r: [0, 0, 0], s: 1 }, litB: 1, flow: 0.3, freq: 5, fog: [12, 34] },
+  { at: ['klusta', 0.72], cam: [2.6, 1.9, 7.2], shift: [0.28, 0], spin: [0, 0.3, 0] },
+  { at: ['join', 0.12], cam: [-9.5, 0.6, 1.6], look: [2, 0, 0], shift: [0, 0], spin: [0, 0, 0], fov: 50 },
+  { at: ['join', 0.2], shape: 'tunnel', cam: [-14, 0.05, 0], look: [0, 0, 0], fov: 74, box: { s: 0 }, flow: 1.1, freq: 7, r: 0.052, par: 0.12, fog: [7, 30], glow: '#ff5b1f', glowAt: [0.5, 0.5, 0.24], swirl: 0.3 },
+  { at: ['join', 0.78], cam: [17, 0, 0], look: [31, 0, 0], roll: 1.4, glow: '#ffb3e6', glowAt: [0.5, 0.5, 0.5], lin: 1 },
+  { at: ['twenty', 0.24], shape: 'twenty', ...TANGERINE, cam: [-5, -2, 23], look: [0, 0, 0], roll: 0, fov: 35, span: 19, r: 0.046, flow: 0.35, freq: 4, pulse: 0.3, par: 0.55, fog: [30, 90], swirl: 2.4, spin: [0.05, -0.18, 0], shift: [0, 0.16] },
+  { at: ['twenty', 0.8], cam: [5, 1.6, 20.5], spin: [-0.05, 0.22, 0] },
+  { at: ['play', 0.2], shape: 'play', ...AFTER_DARK, cam: [-1.5, 0.5, 14], shift: [0.4, 0], spin: [0, -0.35, 0], span: 0, swirl: 1, pulse: 0.9, fog: [16, 60] },
+  { at: ['play', 0.5], shape: 'hall', cam: [-1.4, 0.4, 12], look: [0, 0, 0], shift: [0.3, 0.02], spin: [0, 0.1, 0], tv: { p: [0, 0, -0.25], s: 1 }, fog: [16, 40] },
+  { at: ['play', 0.85], cam: [0.6, 0.1, 8.6], spin: [0, -0.1, 0] },
+  { at: ['apps', 0.25], shape: 'drift', ...PINK, cam: [0, 0, 11.5], shift: [0.34, 0], spin: [0, 0, 0], tv: { p: [0, 0, -14], s: 0 }, ph1: { p: [-1.25, 0.1, 0], r: [0, 0.42, 0.03], s: 1 }, ph2: { p: [1.35, -0.35, 0.5], r: [0, -0.3, -0.04], s: 1 }, r: 0.055, fog: [12, 60] },
+  { at: ['apps', 0.8], cam: [0, 0.4, 10.6], ph1: { p: [-1.2, 0.35, 0.4], r: [0, 0.16, 0.05] }, ph2: { p: [1.3, 0.1, 0], r: [0, -0.5, -0.02] } },
+  { at: ['naija', 0.2], shape: 'city', ...DUSK, cam: [-3.4, 0.4, 13], look: [0, 0.35, 0], shift: [0, -0.2], ph1: { p: [-1.2, -6, 0], s: 0 }, ph2: { p: [1.3, -7, 0], s: 0 }, r: 0.035, curtain: 1, sway: 0.5, flow: 0.14, freq: 5, fog: [12, 44] },
+  { at: ['naija', 0.9], cam: [3.4, 1.1, 11.5] },
+  { at: ['end', 0.42], shape: 'mark', ...INDIGO, cam: [-3, 0.4, 18], look: [0, 0, 0], shift: [0.42, 0.04], spin: [0, -0.35, 0], curtain: 0, r: 0.046, sway: 1, flow: 0.2, freq: 2 },
+  { at: ['end', 1], cam: [0, 0.2, 17], spin: [0, -0.08, 0] },
+]
+
+const DOWN = [1.25, -Math.PI / 2, 0]
+const tall = [
+  { at: ['hero', 0.5], shape: 'eq', ...INDIGO, cam: [-2, 0, 25], look: [0, 0, 0], shift: [0, 0.3], span: 9.6, spin: [-0.1, -0.22, 0], signs: 1 },
+  { at: ['hero', 0.98], spin: [0.15, 0.3, 0], signs: 0 },
+  { at: ['one', 0.35], shape: 'ring', ...DRAINED, cam: [0, 0, 13], shift: [0, 0.3], spin: [-0.35, 0.25, 0], span: 5, litB: 0, whirl: -1.5, stall: 0.75 },
+  { at: ['one', 0.7], spin: [-0.6, -0.2, 0], whirl: -0.35 },
+  { at: ['two', 0.35], shape: 'idle', whirl: 0, cam: [0, 4.4, 9.5], look: [0, 0, 0], shift: [0, 0.3], span: 7, spin: [0, 0.5, 0], sky0: '#39356e', sky1: '#262152', glow: '#4b4690', stall: 0 },
+  { at: ['two', 0.75], spin: [0, -0.3, 0] },
+  { at: ['klusta', 0.3], shape: 'plug', ...NIGHT, cam: [0, 0, 12], look: [0, 0, 0], shift: [0, 0.28], span: 5.2, spin: DOWN, box: { p: [0, 0, 0], r: [0, 0, 0], s: 1 }, litB: 1, flow: 0.3, freq: 5, fog: [16, 40] },
+  { at: ['klusta', 0.75], cam: [-1.5, 1, 10], spin: [1.05, -Math.PI / 2 + 0.18, 0] },
+  { at: ['join', 0.12], cam: [0, 9, 4], look: [0, -2, 0], shift: [0, 0], spin: DOWN, fov: 50, span: 0 },
+  { at: ['join', 0.2], shape: 'tunnel', spin: [0, 0, 0], cam: [-14, 0.05, 0], look: [0, 0, 0], fov: 88, box: { s: 0 }, flow: 1.1, freq: 7, r: 0.05, par: 0.1, fog: [7, 30], glow: '#ff5b1f', glowAt: [0.5, 0.5, 0.2], swirl: 0.3 },
+  { at: ['join', 0.78], cam: [17, 0, 0], look: [31, 0, 0], roll: 2.2, glow: '#ffb3e6', glowAt: [0.5, 0.5, 0.4], lin: 1 },
+  { at: ['twenty', 0.3], shape: 'twenty', ...TANGERINE, cam: [0, 0, 24], look: [0, 0, 0], roll: 0, fov: 35, span: 14.6, r: 0.044, flow: 0.35, freq: 4, pulse: 0.3, par: 0.55, fog: [70, 160], swirl: 2, spin: [0.1, -0.2, 0], shift: [0, 0.3] },
+  { at: ['twenty', 0.8], spin: [-0.25, 0.28, 0] },
+  { at: ['play', 0.2], shape: 'play', ...AFTER_DARK, cam: [0, 0, 15], shift: [0, 0.32], spin: [0.2, -0.4, 0], span: 7.5, swirl: 1, pulse: 0.9, fog: [24, 70] },
+  { at: ['play', 0.55], shape: 'hall', cam: [0, 0.5, 13], spin: [0, 0.12, 0], span: 5.6, tv: { p: [0, 0, -0.25], s: 1 }, fog: [18, 46] },
+  { at: ['play', 0.9], spin: [-0.1, -0.12, 0] },
+  { at: ['apps', 0.3], shape: 'drift', ...PINK, cam: [0, 0, 14], shift: [0, 0.3], spin: [0, 0, 0], span: 5.6, tv: { p: [0, 0, -14], s: 0 }, ph1: { p: [-1.05, 0.2, 0], r: [-0.1, 0.4, 0.04], s: 1 }, ph2: { p: [1.1, -0.3, 0.6], r: [-0.1, -0.32, -0.05], s: 1 }, r: 0.055, fog: [16, 60] },
+  { at: ['apps', 0.85], ph1: { p: [-1.05, 0.7, 0.4], r: [0.05, 0.15, 0.06] }, ph2: { p: [1.1, 0, 0], r: [0.05, -0.5, -0.02] } },
+  { at: ['naija', 0.25], shape: 'city', ...DUSK, cam: [-3, 0.6, 14], look: [0, 0.4, 0], shift: [0, 0.1], span: 8, ph1: { p: [-1.2, -8, 0], s: 0 }, ph2: { p: [1.3, -9, 0], s: 0 }, r: 0.035, curtain: 1, sway: 0.5, flow: 0.14, freq: 5, fog: [24, 60] },
+  { at: ['naija', 0.95], cam: [4, 1.6, 13] },
+  { at: ['end', 0.42], shape: 'mark', ...INDIGO, cam: [0, 0.4, 20], look: [0, 0, 0], shift: [0, 0.34], span: 9, spin: [0, -0.4, 0], curtain: 0, r: 0.046, sway: 1, flow: 0.2, freq: 2 },
+  { at: ['end', 1], spin: [0, -0.05, 0] },
+]
+export default { wide, tall }

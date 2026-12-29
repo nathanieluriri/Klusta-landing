@@ -38,6 +38,7 @@ Each page story has two versions: `wide` for computers and `tall` for phones. A 
 - `src/pages/machine.js`: the live picture with its three plugs, shared by Home and How it works.
 - `partials/plugs.html`: the three plugs visitors can pull. They are real buttons, so keyboards and screen readers can use them.
 - `src/cast.js`: the live screen over the picture: comments, hearts, viewers, and the look of each platform. The names, comments and numbers are samples.
+- `src/weave.svg`: the satin threads on the main button. `braid-a.svg` and `braid-b.svg` are the two ribbons under the links.
 - `src/platforms.js`: the four platform logos, from simpleicons.org (CC0). `partials/dock.html` is the small platform picker.
 - `src/pages/worlds.js`: the colours of each scene, taken from klusta.app.
 - `src/planner.js`: plan prices and the helper on the Plans page. The same prices are written in `index.html` and `plans.html`.
@@ -58,7 +59,7 @@ To show your own event, replace these files in `src/live/` and keep the names. G
 | `live.webm` | VP9, for browsers without H.264 |
 | `live.webp` | the first frame, shown while the video loads |
 
-`people.webp` holds the eight faces in the live chat, side by side in the order listed in `src/people.js`. They are stock portraits from Unsplash, cropped but not altered: 1523824921871-d6f1a15151f1, 1522529599102-193c0d76b5b6, 1507152832244-10d45c7eda57, 1531384441138-2736e62e0919, 1531123897727-8f129e1688ce, 1530785602389-07594beb8b73, 1506277886164-e25aa3f4ef7f, 1611432579699-484f7990b127. The names and comments beside them are made up, so swap in people who have agreed if you can.
+`host.webp` is the profile picture of the sample channel, a frame from the film. `people.webp` holds the eight faces in the live chat, side by side in the order listed in `src/people.js`. They are stock portraits from Unsplash, cropped but not altered: 1523824921871-d6f1a15151f1, 1522529599102-193c0d76b5b6, 1507152832244-10d45c7eda57, 1531384441138-2736e62e0919, 1531123897727-8f129e1688ce, 1530785602389-07594beb8b73, 1506277886164-e25aa3f4ef7f, 1611432579699-484f7990b127. The names and comments beside them are made up, so swap in people who have agreed if you can.
 
 A dark picture with one clear subject works best, because words sit on its left side when it fills the screen.
 

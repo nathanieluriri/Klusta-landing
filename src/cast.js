@@ -8,13 +8,18 @@ const LOST = [['Tunde', 'It froze'], ['Ada', 'Is it just me?'], ['Mum', 'Hello? 
 const HOME = [['Ada', 'We\'re back'], ['Mum', 'There you are!']]
 const $ = (s) => document.querySelector(s)
 const cast = $('#cast'), list = $('.cast-chat'), sky = $('.cast-hearts'), stat = $('.cast-stat strong'), eyes = $('.cast-stat b')
-let calm = false, picked = false, on = 0, turn = 0, next = 0, beat = 0, n = 0, up = true, queue = [], crowd = 1248, w = 0, h = 0, seen = false
+let calm = false, picked = false, on = 0, turn = 0, next = 0, beat = 0, n = 0, fan = false, up = true, queue = [], crowd = 1248, w = 0, h = 0, seen = false
 
 function wear(name) {
   on = NAMES.indexOf(name)
   document.documentElement.dataset.on = name
-  $('.cast-who small').textContent = SKIN[name][0]; $('.cast-who em').textContent = SKIN[name][1]
+  $('.cast-who small').textContent = SKIN[name][0]; label()
   document.querySelectorAll('button[data-on]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.on === name))
+}
+function label() {
+  const b = $('#follow'), word = SKIN[NAMES[on]][1]
+  b.textContent = fan ? (word === 'Subscribe' ? 'Subscribed' : 'Following') : word
+  b.setAttribute('aria-pressed', fan)
 }
 function say([who, text]) {
   const li = document.createElement('li'), i = document.createElement('i'), p = document.createElement('p'), b = document.createElement('b')
@@ -38,6 +43,7 @@ export function castStart(still) {
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button[data-on]')
   if (b) { picked = true; wear(b.dataset.on) }
+  if (e.target.closest('#follow')) { fan = !fan; label() }
   if (e.target.closest('#heart')) for (let i = 0; i < 5; i++) setTimeout(heart, i * 90)
 })
 
@@ -56,7 +62,7 @@ export function castFrame(stage, vw, vh, now) {
   const small = w - left - right < 560
   cast.classList.toggle('small', small); cast.classList.toggle('low', h < 430); cast.classList.toggle('full', full)
   if (up !== !!stage.air) {
-    up = !!stage.air; next = 0; queue = up ? [...HOME] : [...LOST]
+    up = !!stage.air; next = 0; queue = up ? [...HOME] : [...LOST]; list.replaceChildren()
     cast.classList.toggle('down', !up); stat.textContent = up ? 'LIVE' : 'Offline'
   }
   if (calm) return !small

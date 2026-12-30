@@ -51,10 +51,10 @@ main { transition: opacity 0.28s }
 .top nav { display: flex; align-items: center; gap: clamp(16px, 2.2vw, 34px); font-weight: 560; font-size: 1rem }
 /* Links are underlined by the two ribbons of the K, braided. */
 .more, .top nav a:not(.btn), .foot nav a, .doors span { position: relative; text-decoration: none }
-:where(.more, .top nav a:not(.btn), .foot nav a, .doors span)::before, :where(.more, .top nav a:not(.btn), .foot nav a, .doors span)::after { content: ''; position: absolute; left: 0; right: 0; bottom: 1px; height: 8px; background: var(--one); mask: url(./braid-a.svg) 0 0 / 24px 8px repeat-x; clip-path: inset(0 100% 0 0); transition: clip-path 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), mask-position 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) }
+:where(.more, .top nav a:not(.btn), .foot nav a, .doors span)::before, :where(.more, .top nav a:not(.btn), .foot nav a, .doors span)::after { content: ''; position: absolute; left: 0; right: 0; bottom: 3px; height: 6px; background: var(--one); mask: url(./braid-a.svg) 0 0 / 16px 6px round no-repeat; clip-path: inset(0 100% 0 0); transition: clip-path 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), mask-position 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) }
 :where(.more, .top nav a:not(.btn), .foot nav a, .doors span)::after { background: var(--two); mask-image: url(./braid-b.svg) }
 .more::before, .more::after, .top nav a[aria-current]::before, .top nav a[aria-current]::after, :is(.top nav, .foot nav) a:is(:hover, :focus-visible)::before, :is(.top nav, .foot nav) a:is(:hover, :focus-visible)::after, .doors a:is(:hover, :focus-visible) span::before, .doors a:is(:hover, :focus-visible) span::after { clip-path: inset(0) }
-.more:hover::before, .more:hover::after, .top nav a:hover::before, .top nav a:hover::after { mask-position: 48px 0 }
+.more:hover::before, .more:hover::after, .top nav a:hover::before, .top nav a:hover::after { mask-position: 32px 0 }
 .top nav a:not(.btn) { padding: 10px 0 }
 /* The main button is a piece of satin: threads too fine to count, lit from the top left. */
 .btn { --hi: #d6fff1; --c: #8df2d5; --lo: #62dcb9; --edge: #2f9a7d; --glow: #82ebcd4d; --rim: #ffffffc7;
